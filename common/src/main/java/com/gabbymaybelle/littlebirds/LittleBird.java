@@ -125,7 +125,7 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 
 	protected LittleBird(EntityType<? extends LittleBird> type, Level level) {
 		super(type, level);
-		this.moveControl = new FlyingMoveControl<>(this, 10, false);
+		this.moveControl = new FlyingMoveControl(this, 10, false); // 26.1.2: FlyingMoveControl is not generic
 		this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, -1.0F);
 		this.setPathfindingMalus(PathType.FIRE, -1.0F);
 		this.setPathfindingMalus(PathType.COCOA, -1.0F);
@@ -206,11 +206,7 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 		return super.finalizeSpawn(level, difficulty, reason, groupData);
 	}
 
-	/** Chicks: a bird can be a baby, a small one that grows up in about twenty minutes. */
-	@Override
-	protected boolean canBeABaby() {
-		return true;
-	}
+	// 26.1.2: every AgeableMob can be a baby here (no canBeABaby switch); chicks grow up in about twenty minutes.
 
 	@Override
 	protected void registerGoals() {
@@ -459,7 +455,7 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 	}
 
 	@Override
-	public void handleEntityEvent(@EntityEvent.Value byte id) {
+	public void handleEntityEvent(byte id) { // 26.1.2: no EntityEvent.Value annotation
 		if (id == GREET_EVENT) {
 			this.greetTicks = this.greetingTicks();
 		} else if (id == SHAKE_EVENT) {
@@ -780,10 +776,7 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 		return !this.onGround();
 	}
 
-	@Override
-	protected boolean omnidirectionalAirMover() {
-		return true;
-	}
+	// 26.1.2: no omnidirectionalAirMover; flight uses the same air drag as vanilla's parrot here.
 
 	@Override
 	protected boolean canFlyToOwner() {

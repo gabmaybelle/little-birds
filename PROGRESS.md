@@ -4,6 +4,25 @@ What's done, what's broken, what's next. Newest entry first. Each session adds a
 ends, saying what changed, what the game test counted, what the proof run was (the feature off,
 which checks fail, code put back), what was learned, and what was deliberately not done.
 
+## Branch 26.1.2
+
+A NeoForge 26.1.2 build (NeoForge 26.1.2.126) for All the Mods 11, version `0.3.0+neoforge.26.1.2`.
+This branch builds only `common` and `neoforge`; Fabric stays on the 26.3 branches.
+
+- Code: `FlyingMoveControl` is not generic; `handleEntityEvent` has no `EntityEvent.Value`
+  annotation; there is no `canBeABaby` switch (every ageable mob can be a baby, so chicks work as
+  before) and no `omnidirectionalAirMover` (birds fly with the same air drag as the vanilla parrot
+  on this version); the perch block has its codec back. Changes carry `// 26.1.2:` comments.
+- Data: the biome modifiers use `minCount`/`maxCount` instead of a `count` range; the recipe
+  advancements use `"recipe"`; the perch loot table uses a `conditions` list.
+- Game test: the spawn-weight check reads the biome's mob settings (spawns are not an
+  environment attribute on 26.1.2).
+- Tests: the NeoForge game tests pass, all 16 required tests, with no errors in the log. A
+  dedicated server with only this mod loads with no problem lines; all five birds summon, the
+  perch places, and the perch loot table drops a perch.
+- Not checked: the client (models and renderers compile against 26.1.2 but were not seen in a
+  game), and the pack together with the other ATM11 mods.
+
 ## Where things stand
 
 - **Done, birds:** every bird shares one base (the perch, the greeting, the shoulder, the call);

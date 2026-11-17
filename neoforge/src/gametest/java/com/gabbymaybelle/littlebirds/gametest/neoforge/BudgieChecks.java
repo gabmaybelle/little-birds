@@ -22,7 +22,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -989,12 +988,9 @@ final class BudgieChecks {
 
 	private static int weightOf(ServerLevel level, ResourceKey<Biome> biome, EntityType<?> type) {
 		Biome b = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(biome).value();
-		var entry = b.getAttributes().get(EnvironmentAttributes.NATURAL_MOB_SPAWNS);
-		if (entry == null) {
-			return 0;
-		}
-		MobSpawnSettings spawns = (MobSpawnSettings) entry.argument();
-		return spawns.getMobsToSpawn(MobCategory.CREATURE).unwrap().stream()
+		// 26.1.2: spawns are the biome's own mob settings, not an environment attribute.
+		MobSpawnSettings spawns = b.getMobSettings();
+		return spawns.getMobs(MobCategory.CREATURE).unwrap().stream()
 				.filter(w -> w.value().type() == type).mapToInt(w -> w.weight()).sum();
 	}
 }

@@ -1,5 +1,6 @@
 package com.gabbymaybelle.littlebirds;
 
+import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -40,6 +41,14 @@ public class PerchBlock extends HorizontalDirectionalBlock {
 	/** The bar runs along x when the perch faces north or south, along z when it faces east or west. */
 	private static final VoxelShape ALONG_X = Shapes.or(BASE_AND_POST, Block.box(2.0, 10.0, 7.0, 14.0, 12.0, 9.0));
 	private static final VoxelShape ALONG_Z = Shapes.or(BASE_AND_POST, Block.box(7.0, 10.0, 2.0, 9.0, 12.0, 14.0));
+
+	// 26.1.2: blocks still need a codec.
+	public static final MapCodec<PerchBlock> CODEC = simpleCodec(PerchBlock::new);
+
+	@Override
+	protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
+		return CODEC;
+	}
 
 	public PerchBlock(Properties properties) {
 		super(properties);
