@@ -9,6 +9,8 @@ which checks fail, code put back), what was learned, and what was deliberately n
 A NeoForge 26.1.2 build (NeoForge 26.1.2.126) for All the Mods 11, version `0.3.0+neoforge.26.1.2`.
 This branch builds only `common` and `neoforge`; Fabric stays on the 26.3 branches.
 
+- Setting a bird down: a block click with no face (another mod can send one) no longer fails; the bird is set
+  down on top of the block. The 16 game tests pass.
 - Code: `FlyingMoveControl` is not generic; `handleEntityEvent` has no `EntityEvent.Value`
   annotation; there is no `canBeABaby` switch (every ageable mob can be a baby, so chicks work as
   before) and no `omnidirectionalAirMover` (birds fly with the same air drag as the vanilla parrot

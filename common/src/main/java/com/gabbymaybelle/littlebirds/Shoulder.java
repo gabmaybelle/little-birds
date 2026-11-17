@@ -66,7 +66,8 @@ public final class Shoulder {
 				bird.snapTo(seat.x, seat.y, seat.z, bird.getYRot(), 0.0F);
 				bird.callTo(pos);
 			} else {
-				BlockPos beside = pos.relative(face);
+				// The face can be null when another mod fires the click; set the bird down on top then.
+				BlockPos beside = pos.relative(face != null ? face : Direction.UP);
 				bird.snapTo(beside.getX() + 0.5, beside.getY(), beside.getZ() + 0.5, bird.getYRot(), 0.0F);
 			}
 		}
