@@ -1,13 +1,12 @@
 package com.gabbymaybelle.littlebirds;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * A canary: a song bird a touch smaller than a budgie, in three colours, that sings. Every
@@ -84,8 +83,9 @@ public class Canary extends LittleBird {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel level) {
-		super.customServerAiStep(level);
+	protected void customServerAiStep() {
+		super.customServerAiStep();
+		ServerLevel level = (ServerLevel) this.level();
 		if (this.tickCount % 20 == 0) {
 			this.singInTheMorning(level);
 		}
@@ -102,7 +102,7 @@ public class Canary extends LittleBird {
 		if (!this.isTame() || this.isBaby() || this.isFlying() || this.isRoosting() || this.isOnShoulder()) {
 			return;
 		}
-		long clock = level.getOverworldClockTime();
+		long clock = level.getDayTime();
 		long day = Math.floorDiv(clock, 24000L);
 		if (!isMorning(clock) || this.lastSongDay == day) {
 			return;
@@ -112,15 +112,15 @@ public class Canary extends LittleBird {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(ValueOutput output) {
-		super.addAdditionalSaveData(output);
-		output.putLong("LastSongDay", this.lastSongDay);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putLong("LastSongDay", this.lastSongDay);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(ValueInput input) {
-		super.readAdditionalSaveData(input);
-		this.lastSongDay = input.getLongOr("LastSongDay", -1L);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.lastSongDay = tag.contains("LastSongDay") ? tag.getLong("LastSongDay") : -1L;
 	}
 
 	@Override

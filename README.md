@@ -21,7 +21,7 @@ millet spray is the treat, and a bird nibbles a snack from your farm. Wild birds
 savannas, budgies on jungle edges too, canaries in flower forests, meadows and cherry groves, and
 zebra finches in plains, with a settings file to turn that off. More birds to come.
 
-Minecraft 26.3, Fabric and NeoForge. Made by Gabby. The birds' voices are cut from public-domain
+Minecraft 1.21.1, Fabric and NeoForge (this branch; `main` is the 26.3 build). Made by Gabby. The birds' voices are cut from public-domain
 (CC0) recordings of real birds on Freesound: budgies by much_username, tomattka and squashy555,
 a cockatiel by Tairblenn, lovebirds by 5ro4, bowlingballout and xv920, canaries by DaniloSFX,
 ReadeOnly and brfindla, zebra finches by TheKingOfGeeks360 and petebuchwald.
@@ -40,6 +40,7 @@ The jars land in `fabric/build/libs/` and `neoforge/build/libs/`. The in-game te
 ```
 ./gradlew :fabric:runClientGameTest
 ./gradlew :neoforge:runGameTestServer
+./gradlew :neoforge:runClientTest
 ```
 
 The Fabric one opens a real game. Both take `-PcompatMods=<folder>` to load the mods in that folder

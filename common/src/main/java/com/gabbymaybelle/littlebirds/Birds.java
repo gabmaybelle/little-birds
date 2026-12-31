@@ -4,7 +4,7 @@ import com.gabbymaybelle.littlebirds.platform.Services;
 import java.util.List;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.TagKey;
@@ -19,11 +19,11 @@ import net.minecraft.world.level.levelgen.Heightmap;
 
 /** The birds, their spawn eggs, attributes and natural spawns, registered through the loader's {@link Services#PLATFORM}. */
 public final class Birds {
-	public static final Identifier BUDGIE_ID = LittleBirds.id("budgie");
-	public static final Identifier COCKATIEL_ID = LittleBirds.id("cockatiel");
-	public static final Identifier LOVEBIRD_ID = LittleBirds.id("lovebird");
-	public static final Identifier CANARY_ID = LittleBirds.id("canary");
-	public static final Identifier ZEBRA_FINCH_ID = LittleBirds.id("zebra_finch");
+	public static final ResourceLocation BUDGIE_ID = LittleBirds.id("budgie");
+	public static final ResourceLocation COCKATIEL_ID = LittleBirds.id("cockatiel");
+	public static final ResourceLocation LOVEBIRD_ID = LittleBirds.id("lovebird");
+	public static final ResourceLocation CANARY_ID = LittleBirds.id("canary");
+	public static final ResourceLocation ZEBRA_FINCH_ID = LittleBirds.id("zebra_finch");
 	private static final ResourceKey<Item> BUDGIE_EGG_KEY = ResourceKey.create(Registries.ITEM, LittleBirds.id("budgie_spawn_egg"));
 	private static final ResourceKey<Item> COCKATIEL_EGG_KEY = ResourceKey.create(Registries.ITEM, LittleBirds.id("cockatiel_spawn_egg"));
 	private static final ResourceKey<Item> LOVEBIRD_EGG_KEY = ResourceKey.create(Registries.ITEM, LittleBirds.id("lovebird_spawn_egg"));
@@ -85,27 +85,27 @@ public final class Birds {
 			ZEBRA_FINCH_ID, ZebraFinch::new, MobCategory.CREATURE, 0.3F, 0.45F, 0.35F, ZebraFinch::createAttributes,
 			SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING, LittleBird::checkSpawnRules, ZEBRA_FINCH_SPAWNS));
 
-	public static final Supplier<Item> BUDGIE_SPAWN_EGG = Services.PLATFORM.register(Registries.ITEM, BUDGIE_EGG_KEY.identifier(),
-			() -> new SpawnEggItem(new Item.Properties().setId(BUDGIE_EGG_KEY).spawnEgg(BUDGIE.get())));
+	public static final Supplier<Item> BUDGIE_SPAWN_EGG = Services.PLATFORM.register(Registries.ITEM, BUDGIE_EGG_KEY.location(),
+			() -> new SpawnEggItem(BUDGIE.get(), 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
 
-	public static final Supplier<Item> COCKATIEL_SPAWN_EGG = Services.PLATFORM.register(Registries.ITEM, COCKATIEL_EGG_KEY.identifier(),
-			() -> new SpawnEggItem(new Item.Properties().setId(COCKATIEL_EGG_KEY).spawnEgg(COCKATIEL.get())));
+	public static final Supplier<Item> COCKATIEL_SPAWN_EGG = Services.PLATFORM.register(Registries.ITEM, COCKATIEL_EGG_KEY.location(),
+			() -> new SpawnEggItem(COCKATIEL.get(), 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
 
-	public static final Supplier<Item> LOVEBIRD_SPAWN_EGG = Services.PLATFORM.register(Registries.ITEM, LOVEBIRD_EGG_KEY.identifier(),
-			() -> new SpawnEggItem(new Item.Properties().setId(LOVEBIRD_EGG_KEY).spawnEgg(LOVEBIRD.get())));
+	public static final Supplier<Item> LOVEBIRD_SPAWN_EGG = Services.PLATFORM.register(Registries.ITEM, LOVEBIRD_EGG_KEY.location(),
+			() -> new SpawnEggItem(LOVEBIRD.get(), 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
 
-	public static final Supplier<Item> CANARY_SPAWN_EGG = Services.PLATFORM.register(Registries.ITEM, CANARY_EGG_KEY.identifier(),
-			() -> new SpawnEggItem(new Item.Properties().setId(CANARY_EGG_KEY).spawnEgg(CANARY.get())));
+	public static final Supplier<Item> CANARY_SPAWN_EGG = Services.PLATFORM.register(Registries.ITEM, CANARY_EGG_KEY.location(),
+			() -> new SpawnEggItem(CANARY.get(), 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
 
-	public static final Supplier<Item> ZEBRA_FINCH_SPAWN_EGG = Services.PLATFORM.register(Registries.ITEM, ZEBRA_FINCH_EGG_KEY.identifier(),
-			() -> new SpawnEggItem(new Item.Properties().setId(ZEBRA_FINCH_EGG_KEY).spawnEgg(ZEBRA_FINCH.get())));
+	public static final Supplier<Item> ZEBRA_FINCH_SPAWN_EGG = Services.PLATFORM.register(Registries.ITEM, ZEBRA_FINCH_EGG_KEY.location(),
+			() -> new SpawnEggItem(ZEBRA_FINCH.get(), 0xFFFFFF, 0xFFFFFF, new Item.Properties()));
 
 	private Birds() {
 	}
 
 	/** Touching the class registers the birds; this puts the eggs in the creative menu. */
 	public static void register() {
-		ResourceKey<CreativeModeTab> eggs = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("spawn_eggs"));
+		ResourceKey<CreativeModeTab> eggs = ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("spawn_eggs"));
 		Services.PLATFORM.addToCreativeTab(eggs, BUDGIE_SPAWN_EGG);
 		Services.PLATFORM.addToCreativeTab(eggs, COCKATIEL_SPAWN_EGG);
 		Services.PLATFORM.addToCreativeTab(eggs, LOVEBIRD_SPAWN_EGG);

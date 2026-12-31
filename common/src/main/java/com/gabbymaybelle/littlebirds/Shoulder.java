@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A budgie on a shoulder. Vanilla's shoulder slots only carry a parrot's colour, and nothing may
@@ -40,7 +40,8 @@ public final class Shoulder {
 		if (origin == player.level()) {
 			return;
 		}
-		for (LittleBird bird : origin.getEntities(EntityTypeTest.forClass(LittleBird.class), b -> b.isOnShoulder() && b.isOwnedBy(player))) {
+		// By id: the owner has already left this world, so the bird can no longer find them in it.
+		for (LittleBird bird : origin.getEntities(EntityTypeTest.forClass(LittleBird.class), b -> b.isOnShoulder() && player.getUUID().equals(b.getOwnerUUID()))) {
 			bird.followThroughPortal(player);
 		}
 	}
@@ -63,11 +64,12 @@ public final class Shoulder {
 			bird.setOnShoulder(false);
 			if (level.getBlockState(pos).getBlock() instanceof PerchBlock && PerchBlock.hasSeatFor(bird, level, pos)) {
 				Vec3 seat = PerchBlock.seatFor(bird, pos);
-				bird.snapTo(seat.x, seat.y, seat.z, bird.getYRot(), 0.0F);
+				bird.moveTo(seat.x, seat.y, seat.z, bird.getYRot(), 0.0F);
 				bird.callTo(pos);
 			} else {
-				BlockPos beside = pos.relative(face);
-				bird.snapTo(beside.getX() + 0.5, beside.getY(), beside.getZ() + 0.5, bird.getYRot(), 0.0F);
+				// The face can be null when another mod fires the click; set the bird down on top then.
+				BlockPos beside = pos.relative(face != null ? face : Direction.UP);
+				bird.moveTo(beside.getX() + 0.5, beside.getY(), beside.getZ() + 0.5, bird.getYRot(), 0.0F);
 			}
 		}
 		return true;

@@ -1,13 +1,13 @@
 // Downloads the mods Little Birds is tested alongside (the ones a cozy-pack player is likely to
-// run with it) and their libraries, for one loader on Minecraft 26.3, into <folder>/mods/, checking
-// each Modrinth file's SHA-512. Cozy Core comes from its GitHub release.
+// run with it) and their libraries, for one loader on Minecraft 1.21.1, into <folder>/mods/, checking
+// each Modrinth file's SHA-512. Cozy Core comes from its newest GitHub release for 1.21.1.
 //   node tools/fetch-test-mods.js fabric   "<folder>"
 //   node tools/fetch-test-mods.js neoforge "<folder>"
 //   node tools/fetch-test-mods.js fabric --ids      prints the mod ids the game test should find loaded
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 
-const MC = '26.3';
-// Vibrant Parrots is the other 26.3 bird pet (shoulder and seed-taming must not fight); Cozy Core
+const MC = '1.21.1';
+// Vibrant Parrots is the other bird pet (shoulder and seed-taming must not fight); Cozy Core
 // should count a budgie as a pet; Cosy Critters draws ambient birds on the client (Fabric only).
 const MODRINTH = {
 	fabric: ['vibrant-parrots', 'puzzles-lib', 'forge-config-api-port', 'cosy-critters'],
@@ -38,8 +38,10 @@ const UA = { 'User-Agent': 'gabmaybelle/little-birds test setup' };
 		fs.writeFileSync(out, buf);
 		console.log(`got ${file.filename} (${(buf.length / 1048576).toFixed(1)} MB, SHA-512 ok)`);
 	}
-	// Cozy Core: the newest GitHub release's jar for this loader.
-	const release = await (await fetch('https://api.github.com/repos/gabmaybelle/cozy-core/releases/latest', { headers: UA })).json();
+	// Cozy Core: the jar for this loader from its newest release for this Minecraft (tagged v<version>+<minecraft>).
+	const releases = await (await fetch('https://api.github.com/repos/gabmaybelle/cozy-core/releases?per_page=50', { headers: UA })).json();
+	const release = (Array.isArray(releases) ? releases : []).find(r => r.tag_name.endsWith(`+${MC}`));
+	if (!release) throw new Error(`Cozy Core has no release for ${MC}`);
 	const asset = (release.assets || []).find(a => a.name.endsWith(`-${loader}.jar`));
 	if (!asset) throw new Error(`Cozy Core ${release.tag_name || ''} has no ${loader} jar`);
 	const out = path.join(mods, asset.name);

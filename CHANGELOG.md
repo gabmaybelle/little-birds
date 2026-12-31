@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0+1.21.1: Little Birds for Minecraft 1.21.1
+
+Everything in 0.3.0, for Minecraft 1.21.1 on Fabric and NeoForge: the five birds, the perch, the
+greeting, the shoulder, chicks, the millet spray and snacks, and the settings file.
+
+- One difference from the 26.3 build: a dispenser throws a bird's spawn egg out as an item instead
+  of hatching it.
+
 ## 0.3.0: Songs and snacks
 
 Two song birds and something to feed them all, for Minecraft 26.3 on Fabric and NeoForge. Worlds

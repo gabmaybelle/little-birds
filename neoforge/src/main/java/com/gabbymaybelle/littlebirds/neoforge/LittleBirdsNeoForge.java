@@ -35,7 +35,7 @@ public class LittleBirdsNeoForge {
 
 	static void onChangedWorld(PlayerEvent.PlayerChangedDimensionEvent event) {
 		if (event.getEntity() instanceof ServerPlayer player) {
-			ServerLevel origin = player.level().getServer().getLevel(event.getFrom());
+			ServerLevel origin = player.server.getLevel(event.getFrom());
 			if (origin != null) {
 				Shoulder.followAcrossWorlds(player, origin);
 			}

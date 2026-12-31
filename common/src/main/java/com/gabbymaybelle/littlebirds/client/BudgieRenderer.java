@@ -1,13 +1,12 @@
 package com.gabbymaybelle.littlebirds.client;
 
-import com.gabbymaybelle.littlebirds.Budgie;
 import com.gabbymaybelle.littlebirds.LittleBirds;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 
 /** Draws a budgie with {@link BudgieModel}, in the texture of its colour. */
-public class BudgieRenderer extends BirdRenderer<Budgie, BudgieModel> {
-	private static final Identifier[] TEXTURES = {
+public class BudgieRenderer extends BirdRenderer<BudgieModel> {
+	private static final ResourceLocation[] TEXTURES = {
 			LittleBirds.id("textures/entity/budgie/budgie_green.png"),
 			LittleBirds.id("textures/entity/budgie/budgie_blue.png"),
 			LittleBirds.id("textures/entity/budgie/budgie_yellow.png"),

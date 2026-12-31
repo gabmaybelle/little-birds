@@ -1,7 +1,6 @@
 package com.gabbymaybelle.littlebirds.client;
 
 import com.gabbymaybelle.littlebirds.LittleBirds;
-import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -18,7 +17,7 @@ import net.minecraft.util.Mth;
  * beak opens and closes in time, and the tail flicks. The texture is 32x32;
  * {@code tools/draw-art.py} paints it box by box in the same layout.
  */
-public class CanaryModel extends EntityModel<BirdRenderState> {
+public class CanaryModel extends BirdModel {
 	public static final ModelLayerLocation LAYER = new ModelLayerLocation(LittleBirds.id("canary"), "main");
 
 	private final ModelPart body;
@@ -82,8 +81,7 @@ public class CanaryModel extends EntityModel<BirdRenderState> {
 	}
 
 	@Override
-	public void setupAnim(BirdRenderState state) {
-		super.setupAnim(state);
+	protected void setupAnim(BirdRenderState state) {
 		this.head.xRot = state.xRot * Mth.DEG_TO_RAD;
 		this.head.yRot = state.yRot * Mth.DEG_TO_RAD;
 		if (state.shaking > 0.0F) {

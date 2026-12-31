@@ -3,6 +3,7 @@ package com.gabbymaybelle.littlebirds;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.UUID;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
@@ -12,10 +13,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A lovebird: a small, round little bird in three colours that lives in a pair. Two lovebirds
@@ -124,17 +123,17 @@ public class Lovebird extends LittleBird {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(ValueOutput output) {
-		super.addAdditionalSaveData(output);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
 		if (this.partnerId != null) {
-			output.putString("Partner", this.partnerId.toString());
+			tag.putString("Partner", this.partnerId.toString());
 		}
 	}
 
 	@Override
-	protected void readAdditionalSaveData(ValueInput input) {
-		super.readAdditionalSaveData(input);
-		String partner = input.getStringOr("Partner", "");
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		String partner = tag.getString("Partner");
 		this.partnerId = partner.isEmpty() ? null : UUID.fromString(partner);
 	}
 

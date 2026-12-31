@@ -13,10 +13,10 @@ import com.gabbymaybelle.littlebirds.Sounds;
 import com.gabbymaybelle.littlebirds.ZebraFinch;
 import java.util.ArrayList;
 import java.util.List;
-import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
-import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import com.gabbymaybelle.littlebirds.gametest.harness.ClientGameTest;
+import com.gabbymaybelle.littlebirds.gametest.harness.ClientGameTestContext;
+import com.gabbymaybelle.littlebirds.gametest.harness.TestServerContext;
+import com.gabbymaybelle.littlebirds.gametest.harness.TestSingleplayerContext;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.CameraType;
@@ -31,8 +31,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.attribute.EnvironmentAttributes;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -54,7 +53,7 @@ import net.minecraft.world.phys.Vec3;
  * its owner can sit it down; and wild budgies spawn where and only when they should. Each later
  * feature gets its own check here (the perch, the greeting, the shoulder).
  */
-public class BudgieTest implements FabricClientGameTest {
+public class BudgieTest implements ClientGameTest {
 	private final List<String> failures = new ArrayList<>();
 
 	@Override
@@ -62,7 +61,7 @@ public class BudgieTest implements FabricClientGameTest {
 		loaded();
 		sounds(ctx);
 		try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
-			world.getConnection().waitForChunksRender();
+			world.waitForChunksRender();
 			TestServerContext server = world.getServer();
 			server.runCommand("gamemode creative @a");
 			server.runCommand("time set day");
@@ -119,7 +118,7 @@ public class BudgieTest implements FabricClientGameTest {
 				Sounds.LOVEBIRD_CHATTER, Sounds.LOVEBIRD_GREETING, Sounds.LOVEBIRD_SETTLE,
 				Sounds.CANARY_CHATTER, Sounds.CANARY_GREETING, Sounds.CANARY_SETTLE, Sounds.CANARY_SONG,
 				Sounds.ZEBRA_FINCH_CHATTER, Sounds.ZEBRA_FINCH_GREETING, Sounds.ZEBRA_FINCH_SETTLE, Sounds.ZEBRA_FINCH_SONG)) {
-			var id = sound.get().location();
+			var id = sound.get().getLocation();
 			String found = ctx.computeOnClient(mc -> {
 				var event = mc.getSoundManager().getSoundEvent(id);
 				if (event == null || event.getWeight() == 0) {
@@ -136,8 +135,8 @@ public class BudgieTest implements FabricClientGameTest {
 	private void spawn(ClientGameTestContext ctx, TestServerContext server, BlockPos home) {
 		server.runOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Budgie bird = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			bird.snapTo(home.getX() + 2.5, home.getY() + 1, home.getZ() + 0.5, 0, 0);
+			Budgie bird = Birds.BUDGIE.get().create(level);
+			bird.moveTo(home.getX() + 2.5, home.getY() + 1, home.getZ() + 0.5, 0, 0);
 			bird.setColour(Budgie.Colour.BLUE);
 			level.addFreshEntity(bird);
 		});
@@ -155,7 +154,7 @@ public class BudgieTest implements FabricClientGameTest {
 		// Look at the bird from a couple of blocks away for the screenshot, hotbar and all.
 		server.runOnServer(s -> {
 			ServerPlayer p = player(s);
-			p.teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), -90.0F, 20.0F, false);
+			p.teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, -90.0F, 20.0F);
 		});
 		// A vanilla parrot beside it, for scale.
 		// A fresh, still budgie three blocks out, side on to the camera so the whole bird shows, with
@@ -164,8 +163,8 @@ public class BudgieTest implements FabricClientGameTest {
 		ctx.waitTicks(80);
 		server.runOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(home.getX() + 3.5, home.getY(), home.getZ() + 0.5, 0, 0);
+			Budgie b = Birds.BUDGIE.get().create(level);
+			b.moveTo(home.getX() + 3.5, home.getY(), home.getZ() + 0.5, 0, 0);
 			b.setColour(Budgie.Colour.GREEN);
 			b.setNoAi(true);
 			b.setOnGround(true);
@@ -188,8 +187,8 @@ public class BudgieTest implements FabricClientGameTest {
 	private void taming(ClientGameTestContext ctx, TestServerContext server, BlockPos home) {
 		Budgie bird = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
+			Budgie b = Birds.BUDGIE.get().create(level);
+			b.moveTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
 			b.setNoAi(true);
 			level.addFreshEntity(b);
 			player(s).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS, 64));
@@ -234,8 +233,8 @@ public class BudgieTest implements FabricClientGameTest {
 			level.setBlockAndUpdate(perch, Perch.BLOCK.get().defaultBlockState().setValue(PerchBlock.FACING, Direction.WEST));
 			level.setBlockAndUpdate(perch.above(), Blocks.AIR.defaultBlockState());
 			level.setBlockAndUpdate(perch.above(2), Blocks.AIR.defaultBlockState());
-			Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(home.getX() + 1.5, home.getY(), home.getZ() + 0.5, 0, 0);
+			Budgie b = Birds.BUDGIE.get().create(level);
+			b.moveTo(home.getX() + 1.5, home.getY(), home.getZ() + 0.5, 0, 0);
 			b.setColour(Budgie.Colour.GREEN);
 			b.tame(player(s));
 			level.addFreshEntity(b);
@@ -244,10 +243,10 @@ public class BudgieTest implements FabricClientGameTest {
 		check(server.computeOnServer(s -> s.overworld().getBlockState(perch).getBlock() instanceof PerchBlock), "the perch block can be placed");
 		check(waitFor(ctx, server, 600, s -> perch.equals(bird.getPerch())), "a tamed budgie makes the perch near it its home");
 		// With its owner 30 blocks away the bird stays home; with the owner back it doesn't.
-		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 30.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0.0F, 0.0F, false));
+		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 30.5, home.getY(), home.getZ() + 0.5, 0.0F, 0.0F));
 		ctx.waitTicks(5);
 		check(server.computeOnServer(s -> bird.staysHome()), "with its owner away, the budgie stays home");
-		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0.0F, 0.0F, false));
+		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0.0F, 0.0F));
 		ctx.waitTicks(5);
 		check(server.computeOnServer(s -> !bird.staysHome()), "with its owner back, the budgie is free to follow again");
 		server.runCommand("time set night");
@@ -262,10 +261,10 @@ public class BudgieTest implements FabricClientGameTest {
 			check(server.computeOnServer(s -> bird.isRoosting()), "at night, on its perch, the budgie is asleep");
 			check(server.computeOnServer(s -> bird.getAmbientSound() == null), "asleep, it is quiet");
 			// A look at it side on, from two blocks south of the perch, so the sleeping pose shows.
-			server.runOnServer(s -> player(s).teleportTo(s.overworld(), perch.getX() + 0.5, perch.getY(), perch.getZ() + 2.5, java.util.Set.of(), 180.0F, 10.0F, false));
+			server.runOnServer(s -> player(s).teleportTo(s.overworld(), perch.getX() + 0.5, perch.getY(), perch.getZ() + 2.5, 180.0F, 10.0F));
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("budgie_perch");
-			server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0.0F, 0.0F, false));
+			server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0.0F, 0.0F));
 		}
 		server.runCommand("time set day");
 		check(waitFor(ctx, server, 1600, s -> !bird.isPerched()), "in the morning the budgie gets up");
@@ -283,8 +282,8 @@ public class BudgieTest implements FabricClientGameTest {
 	private void greeting(ClientGameTestContext ctx, TestServerContext server, BlockPos home) {
 		Budgie bird = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
+			Budgie b = Birds.BUDGIE.get().create(level);
+			b.moveTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
 			b.tame(player(s));
 			b.setOrderedToSit(true);
 			level.addFreshEntity(b);
@@ -321,8 +320,8 @@ public class BudgieTest implements FabricClientGameTest {
 			level.setBlockAndUpdate(perch.below(), Blocks.OAK_PLANKS.defaultBlockState());
 			level.setBlockAndUpdate(perch, Perch.BLOCK.get().defaultBlockState().setValue(PerchBlock.FACING, Direction.NORTH));
 			level.setBlockAndUpdate(perch.above(), Blocks.AIR.defaultBlockState());
-			Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(home.getX() + 1.5, home.getY(), home.getZ() + 0.5, 0, 0);
+			Budgie b = Birds.BUDGIE.get().create(level);
+			b.moveTo(home.getX() + 1.5, home.getY(), home.getZ() + 0.5, 0, 0);
 			b.tame(player(s));
 			level.addFreshEntity(b);
 			player(s).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -346,6 +345,11 @@ public class BudgieTest implements FabricClientGameTest {
 		check(first.isOnShoulder(), "it stays on through a fall");
 		// Its owner goes to the Nether: the first turns up on the shoulder there, and comes back the same way.
 		// (The Nether generates on the way, which can stall the server for seconds, so these wait as long as it takes.)
+		// Hovering, so the arrival point can be open air: a fall there can end in the lava sea, which a bird on the shoulder does not survive.
+		server.runOnServer(s -> {
+			player(s).getAbilities().flying = true;
+			player(s).onUpdateAbilities();
+		});
 		server.runCommand("execute in minecraft:the_nether run tp @a 8.5 80.0 8.5");
 		java.util.function.Function<MinecraftServer, Budgie> inNether = s -> {
 			ServerLevel nether = s.getLevel(net.minecraft.world.level.Level.NETHER);
@@ -362,6 +366,10 @@ public class BudgieTest implements FabricClientGameTest {
 		check(waitFor(ctx, server, 1200, s -> player(s).level().dimension() == net.minecraft.world.level.Level.OVERWORLD && inOverworld.apply(s) != null),
 				"and back to the Overworld with its owner");
 		Budgie back = server.computeOnServer(inOverworld::apply);
+		server.runOnServer(s -> {
+			player(s).getAbilities().flying = false;
+			player(s).onUpdateAbilities();
+		});
 		Budgie bird = back != null ? back : first;
 		server.runOnServer(s -> bird.mobInteract(player(s), InteractionHand.MAIN_HAND));
 		ctx.waitTicks(5);
@@ -382,14 +390,17 @@ public class BudgieTest implements FabricClientGameTest {
 		usePerch(server, perch);
 		ctx.waitTicks(5);
 		check(!bird.isOnShoulder() && perch.equals(server.computeOnServer(s -> bird.getPerch())), "using the perch with a bird on the shoulder sets it down there, and the perch is its home");
-		check(waitFor(ctx, server, 300, s -> bird.isPerched()), "it settles on the perch");
+		boolean settled = waitFor(ctx, server, 300, s -> bird.isPerched());
+		check(settled, "it settles on the perch" + (settled ? "" : server.computeOnServer(s -> " (at " + bird.position() + ", seat " + PerchBlock.seatFor(bird, perch)
+				+ ", sitting " + bird.isOrderedToSit() + "/" + bird.isInSittingPose() + ", on ground " + bird.onGround() + ", no physics " + bird.noPhysics + ", no gravity " + bird.isNoGravity()
+				+ ", path done " + bird.getNavigation().isDone() + ", owner " + (bird.getOwner() != null) + ", removed " + bird.isRemoved() + ")")));
 		server.runCommand("kill @e[type=little_birds:budgie]");
 		ctx.waitTicks(5);
 		// A fresh bird six blocks away, no home yet: using the perch calls it over.
 		Budgie called = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(perch.getX() + 6.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
+			Budgie b = Birds.BUDGIE.get().create(level);
+			b.moveTo(perch.getX() + 6.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
 			b.tame(player(s));
 			level.addFreshEntity(b);
 			return b;
@@ -419,8 +430,8 @@ public class BudgieTest implements FabricClientGameTest {
 			level.setBlockAndUpdate(perch, Perch.BLOCK.get().defaultBlockState().setValue(PerchBlock.FACING, Direction.NORTH));
 			level.setBlockAndUpdate(perch.above(), Blocks.AIR.defaultBlockState());
 			level.setBlockAndUpdate(perch.above(2), Blocks.AIR.defaultBlockState());
-			Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(perch.getX() + 2.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
+			Budgie b = Birds.BUDGIE.get().create(level);
+			b.moveTo(perch.getX() + 2.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
 			b.tame(player(s));
 			level.addFreshEntity(b);
 			b.callTo(perch);
@@ -429,8 +440,8 @@ public class BudgieTest implements FabricClientGameTest {
 		check(waitFor(ctx, server, 300, s -> a.isPerched()), "the first bird is called to the perch and settles");
 		Budgie b = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Budgie f = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			f.snapTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
+			Budgie f = Birds.BUDGIE.get().create(level);
+			f.moveTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
 			f.tame(player(s));
 			level.addFreshEntity(f);
 			f.setOrderedToSit(true);
@@ -444,7 +455,7 @@ public class BudgieTest implements FabricClientGameTest {
 		// Its own bird off its seat and told to sit: using the perch calls it back.
 		server.runOnServer(s -> {
 			a.setPerched(false);
-			a.snapTo(perch.getX() - 4.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
+			a.moveTo(perch.getX() - 4.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
 			a.setOrderedToSit(true);
 		});
 		ctx.waitTicks(10);
@@ -480,8 +491,8 @@ public class BudgieTest implements FabricClientGameTest {
 		check(Birds.COCKATIEL_SPAWN_EGG.get() instanceof SpawnEggItem, "the cockatiel spawn egg is registered");
 		Cockatiel bird = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Cockatiel b = Birds.COCKATIEL.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
+			Cockatiel b = Birds.COCKATIEL.get().create(level);
+			b.moveTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
 			b.setColour(Cockatiel.Colour.LUTINO);
 			b.setNoAi(true);
 			level.addFreshEntity(b);
@@ -513,11 +524,10 @@ public class BudgieTest implements FabricClientGameTest {
 		ctx.waitTicks(30);
 		check(bird.greetings == 1, "back after an hour away, the cockatiel whistles hello (greetings: " + bird.greetings + ")");
 		int savanna = server.computeOnServer(s -> {
-			Biome b = s.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.SAVANNA).value();
-			var entry = b.getAttributes().get(EnvironmentAttributes.NATURAL_MOB_SPAWNS);
-			MobSpawnSettings spawns = (MobSpawnSettings) entry.argument();
-			return spawns.getMobsToSpawn(MobCategory.CREATURE).unwrap().stream()
-					.filter(w -> w.value().type() == Birds.COCKATIEL.get()).mapToInt(w -> w.weight()).sum();
+			Biome b = s.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.SAVANNA).value();
+			MobSpawnSettings spawns = b.getMobSettings();
+			return spawns.getMobs(MobCategory.CREATURE).unwrap().stream()
+					.filter(w -> w.type == Birds.COCKATIEL.get()).mapToInt(w -> w.getWeight().asInt()).sum();
 		});
 		check(savanna == 8, "savannas spawn cockatiels at weight 8 (got " + savanna + ")");
 		// Side on, for size: a still grey cockatiel between a still budgie and a vanilla parrot.
@@ -525,21 +535,21 @@ public class BudgieTest implements FabricClientGameTest {
 		ctx.waitTicks(80);
 		server.runOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Cockatiel c = Birds.COCKATIEL.get().create(level, EntitySpawnReason.COMMAND);
-			c.snapTo(home.getX() + 3.5, home.getY(), home.getZ() + 0.5, 0, 0);
+			Cockatiel c = Birds.COCKATIEL.get().create(level);
+			c.moveTo(home.getX() + 3.5, home.getY(), home.getZ() + 0.5, 0, 0);
 			c.setColour(Cockatiel.Colour.GREY);
 			c.setNoAi(true);
 			c.setOnGround(true);
 			level.addFreshEntity(c);
-			Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(home.getX() + 3.5, home.getY(), home.getZ() - 1.0, 0, 0);
+			Budgie b = Birds.BUDGIE.get().create(level);
+			b.moveTo(home.getX() + 3.5, home.getY(), home.getZ() - 1.0, 0, 0);
 			b.setColour(Budgie.Colour.GREEN);
 			b.setNoAi(true);
 			b.setOnGround(true);
 			level.addFreshEntity(b);
 			s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(),
 					"summon minecraft:parrot " + (home.getX() + 3.5) + " " + home.getY() + " " + (home.getZ() + 2.0) + " {NoAI:1b}");
-			player(s).teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), -90.0F, 20.0F, false);
+			player(s).teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.5, -90.0F, 20.0F);
 		});
 		ctx.waitTicks(10);
 		ctx.takeScreenshot("cockatiel");
@@ -565,8 +575,8 @@ public class BudgieTest implements FabricClientGameTest {
 			level.setBlockAndUpdate(perch.above(2), Blocks.AIR.defaultBlockState());
 			List<Lovebird> birds = new ArrayList<>();
 			for (int i = 0; i < 2; i++) {
-				Lovebird b = Birds.LOVEBIRD.get().create(level, EntitySpawnReason.COMMAND);
-				b.snapTo(home.getX() + 1.5 + i, home.getY(), home.getZ() + 1.5, 0, 0);
+				Lovebird b = Birds.LOVEBIRD.get().create(level);
+				b.moveTo(home.getX() + 1.5 + i, home.getY(), home.getZ() + 1.5, 0, 0);
 				b.setColour(i == 0 ? Lovebird.Colour.PEACH : Lovebird.Colour.FISCHER);
 				b.tame(player(s));
 				level.addFreshEntity(b);
@@ -583,17 +593,16 @@ public class BudgieTest implements FabricClientGameTest {
 		double apart = server.computeOnServer(s -> a.position().distanceTo(b.position()));
 		check(apart > 0.3 && apart < 0.5, "they sit side by side, either side of the middle (apart " + String.format("%.2f", apart) + ")");
 		// A look at the pair, side on from the south.
-		server.runOnServer(s -> player(s).teleportTo(s.overworld(), perch.getX() + 0.5, perch.getY(), perch.getZ() + 2.5, java.util.Set.of(), 180.0F, 10.0F, false));
+		server.runOnServer(s -> player(s).teleportTo(s.overworld(), perch.getX() + 0.5, perch.getY(), perch.getZ() + 2.5, 180.0F, 10.0F));
 		ctx.waitTicks(10);
 		ctx.takeScreenshot("lovebirds");
-		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0.0F, 0.0F, false));
+		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0.0F, 0.0F));
 		server.runCommand("time set day");
 		int savanna = server.computeOnServer(s -> {
-			Biome biome = s.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.SAVANNA).value();
-			var entry = biome.getAttributes().get(EnvironmentAttributes.NATURAL_MOB_SPAWNS);
-			MobSpawnSettings spawns = (MobSpawnSettings) entry.argument();
-			return spawns.getMobsToSpawn(MobCategory.CREATURE).unwrap().stream()
-					.filter(w -> w.value().type() == Birds.LOVEBIRD.get()).mapToInt(w -> w.weight()).sum();
+			Biome biome = s.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.SAVANNA).value();
+			MobSpawnSettings spawns = biome.getMobSettings();
+			return spawns.getMobs(MobCategory.CREATURE).unwrap().stream()
+					.filter(w -> w.type == Birds.LOVEBIRD.get()).mapToInt(w -> w.getWeight().asInt()).sum();
 		});
 		check(savanna == 6, "savannas spawn lovebirds at weight 6 (got " + savanna + ")");
 		server.runCommand("kill @e[type=little_birds:lovebird]");
@@ -603,18 +612,18 @@ public class BudgieTest implements FabricClientGameTest {
 			ServerLevel level = s.overworld();
 			Lovebird.Colour[] colours = Lovebird.Colour.COLOURS;
 			for (int i = 0; i < colours.length; i++) {
-				Lovebird shown = Birds.LOVEBIRD.get().create(level, EntitySpawnReason.COMMAND);
-				shown.snapTo(home.getX() + 3.5, home.getY(), home.getZ() - 1.0 + i * 1.2, 0, 0);
+				Lovebird shown = Birds.LOVEBIRD.get().create(level);
+				shown.moveTo(home.getX() + 3.5, home.getY(), home.getZ() - 1.0 + i * 1.2, 0, 0);
 				shown.setColour(colours[i]);
 				shown.setNoAi(true);
 				shown.setOnGround(true);
 				level.addFreshEntity(shown);
 			}
-			player(s).teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.2, java.util.Set.of(), -90.0F, 15.0F, false);
+			player(s).teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.2, -90.0F, 15.0F);
 		});
 		ctx.waitTicks(10);
 		ctx.takeScreenshot("lovebird_colours_side");
-		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0.0F, 0.0F, false));
+		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0.0F, 0.0F));
 		server.runCommand("kill @e[type=little_birds:lovebird]");
 		server.runOnServer(s -> {
 			s.overworld().setBlockAndUpdate(perch, Blocks.AIR.defaultBlockState());
@@ -634,8 +643,8 @@ public class BudgieTest implements FabricClientGameTest {
 		check(Birds.CANARY_SPAWN_EGG.get() instanceof SpawnEggItem, "the canary spawn egg is registered");
 		Canary bird = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Canary b = Birds.CANARY.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
+			Canary b = Birds.CANARY.get().create(level);
+			b.moveTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
 			b.setColour(Canary.Colour.RED);
 			b.setNoAi(true);
 			level.addFreshEntity(b);
@@ -695,19 +704,19 @@ public class BudgieTest implements FabricClientGameTest {
 		// Side on, for size: a still yellow canary beside a still green budgie.
 		server.runOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Canary c = Birds.CANARY.get().create(level, EntitySpawnReason.COMMAND);
-			c.snapTo(home.getX() + 3.5, home.getY(), home.getZ() + 0.5, 0, 0);
+			Canary c = Birds.CANARY.get().create(level);
+			c.moveTo(home.getX() + 3.5, home.getY(), home.getZ() + 0.5, 0, 0);
 			c.setColour(Canary.Colour.YELLOW);
 			c.setNoAi(true);
 			c.setOnGround(true);
 			level.addFreshEntity(c);
-			Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(home.getX() + 3.5, home.getY(), home.getZ() - 1.0, 0, 0);
+			Budgie b = Birds.BUDGIE.get().create(level);
+			b.moveTo(home.getX() + 3.5, home.getY(), home.getZ() - 1.0, 0, 0);
 			b.setColour(Budgie.Colour.GREEN);
 			b.setNoAi(true);
 			b.setOnGround(true);
 			level.addFreshEntity(b);
-			player(s).teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), -90.0F, 20.0F, false);
+			player(s).teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.5, -90.0F, 20.0F);
 		});
 		ctx.waitTicks(10);
 		ctx.takeScreenshot("canary");
@@ -719,18 +728,18 @@ public class BudgieTest implements FabricClientGameTest {
 			ServerLevel level = s.overworld();
 			Canary.Colour[] colours = Canary.Colour.COLOURS;
 			for (int i = 0; i < colours.length; i++) {
-				Canary shown = Birds.CANARY.get().create(level, EntitySpawnReason.COMMAND);
-				shown.snapTo(home.getX() + 3.5, home.getY(), home.getZ() - 1.0 + i * 1.2, 0, 0);
+				Canary shown = Birds.CANARY.get().create(level);
+				shown.moveTo(home.getX() + 3.5, home.getY(), home.getZ() - 1.0 + i * 1.2, 0, 0);
 				shown.setColour(colours[i]);
 				shown.setNoAi(true);
 				shown.setOnGround(true);
 				level.addFreshEntity(shown);
 			}
-			player(s).teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.2, java.util.Set.of(), -90.0F, 15.0F, false);
+			player(s).teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.2, -90.0F, 15.0F);
 		});
 		ctx.waitTicks(10);
 		ctx.takeScreenshot("canary_colours_side");
-		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0.0F, 0.0F, false));
+		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0.0F, 0.0F));
 		server.runCommand("kill @e[type=little_birds:canary]");
 		ctx.waitTicks(5);
 	}
@@ -748,8 +757,8 @@ public class BudgieTest implements FabricClientGameTest {
 		server.runCommand("time set day");
 		ZebraFinch a = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
-			ZebraFinch b = Birds.ZEBRA_FINCH.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
+			ZebraFinch b = Birds.ZEBRA_FINCH.get().create(level);
+			b.moveTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
 			b.setColour(ZebraFinch.Colour.FAWN);
 			b.setNoAi(true);
 			level.addFreshEntity(b);
@@ -783,8 +792,8 @@ public class BudgieTest implements FabricClientGameTest {
 		});
 		ZebraFinch b = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
-			ZebraFinch f = Birds.ZEBRA_FINCH.get().create(level, EntitySpawnReason.COMMAND);
-			f.snapTo(home.getX() + 7.5, home.getY(), home.getZ() + 1.5, 0, 0);
+			ZebraFinch f = Birds.ZEBRA_FINCH.get().create(level);
+			f.moveTo(home.getX() + 7.5, home.getY(), home.getZ() + 1.5, 0, 0);
 			f.setColour(ZebraFinch.Colour.GREY);
 			f.tame(player(s));
 			level.addFreshEntity(f);
@@ -816,8 +825,8 @@ public class BudgieTest implements FabricClientGameTest {
 		check(waitFor(ctx, server, 600, s -> perch.equals(a.getPerch()) && perch.equals(b.getPerch())), "two finches call the same perch home");
 		ZebraFinch c = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
-			ZebraFinch f = Birds.ZEBRA_FINCH.get().create(level, EntitySpawnReason.COMMAND);
-			f.snapTo(home.getX() + 2.5, home.getY(), home.getZ() + 2.5, 0, 0);
+			ZebraFinch f = Birds.ZEBRA_FINCH.get().create(level);
+			f.moveTo(home.getX() + 2.5, home.getY(), home.getZ() + 2.5, 0, 0);
 			f.setColour(ZebraFinch.Colour.WHITE);
 			f.tame(player(s));
 			level.addFreshEntity(f);
@@ -828,10 +837,10 @@ public class BudgieTest implements FabricClientGameTest {
 		double apart = server.computeOnServer(s -> a.position().distanceTo(b.position()));
 		check(apart > 0.3 && apart < 0.5, "they sit side by side, either side of the middle (apart " + String.format("%.2f", apart) + ")");
 		check(!c.hasPerch(), "a third finch finds no seat on a perch two already share");
-		server.runOnServer(s -> player(s).teleportTo(s.overworld(), perch.getX() + 0.5, perch.getY(), perch.getZ() + 2.5, java.util.Set.of(), 180.0F, 10.0F, false));
+		server.runOnServer(s -> player(s).teleportTo(s.overworld(), perch.getX() + 0.5, perch.getY(), perch.getZ() + 2.5, 180.0F, 10.0F));
 		ctx.waitTicks(10);
 		ctx.takeScreenshot("zebra_finches");
-		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0.0F, 0.0F, false));
+		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0.0F, 0.0F));
 		server.runCommand("time set day");
 		check(weightOf(server, Biomes.PLAINS, Birds.ZEBRA_FINCH.get()) == 6, "plains spawn zebra finches at weight 6");
 		check(weightOf(server, Biomes.SAVANNA, Birds.ZEBRA_FINCH.get()) == 0, "savannas don't spawn zebra finches");
@@ -844,19 +853,19 @@ public class BudgieTest implements FabricClientGameTest {
 		// Side on, for size: a still grey finch beside a still green budgie.
 		server.runOnServer(s -> {
 			ServerLevel level = s.overworld();
-			ZebraFinch f = Birds.ZEBRA_FINCH.get().create(level, EntitySpawnReason.COMMAND);
-			f.snapTo(home.getX() + 3.5, home.getY(), home.getZ() + 0.5, 0, 0);
+			ZebraFinch f = Birds.ZEBRA_FINCH.get().create(level);
+			f.moveTo(home.getX() + 3.5, home.getY(), home.getZ() + 0.5, 0, 0);
 			f.setColour(ZebraFinch.Colour.GREY);
 			f.setNoAi(true);
 			f.setOnGround(true);
 			level.addFreshEntity(f);
-			Budgie bud = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			bud.snapTo(home.getX() + 3.5, home.getY(), home.getZ() - 1.0, 0, 0);
+			Budgie bud = Birds.BUDGIE.get().create(level);
+			bud.moveTo(home.getX() + 3.5, home.getY(), home.getZ() - 1.0, 0, 0);
 			bud.setColour(Budgie.Colour.GREEN);
 			bud.setNoAi(true);
 			bud.setOnGround(true);
 			level.addFreshEntity(bud);
-			player(s).teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), -90.0F, 20.0F, false);
+			player(s).teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.5, -90.0F, 20.0F);
 		});
 		ctx.waitTicks(10);
 		ctx.takeScreenshot("zebra_finch");
@@ -867,18 +876,18 @@ public class BudgieTest implements FabricClientGameTest {
 			ServerLevel level = s.overworld();
 			ZebraFinch.Colour[] colours = ZebraFinch.Colour.COLOURS;
 			for (int i = 0; i < colours.length; i++) {
-				ZebraFinch shown = Birds.ZEBRA_FINCH.get().create(level, EntitySpawnReason.COMMAND);
-				shown.snapTo(home.getX() + 3.5, home.getY(), home.getZ() - 1.0 + i * 1.2, 0, 0);
+				ZebraFinch shown = Birds.ZEBRA_FINCH.get().create(level);
+				shown.moveTo(home.getX() + 3.5, home.getY(), home.getZ() - 1.0 + i * 1.2, 0, 0);
 				shown.setColour(colours[i]);
 				shown.setNoAi(true);
 				shown.setOnGround(true);
 				level.addFreshEntity(shown);
 			}
-			player(s).teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.2, java.util.Set.of(), -90.0F, 15.0F, false);
+			player(s).teleportTo(level, home.getX() + 0.5, home.getY(), home.getZ() + 0.2, -90.0F, 15.0F);
 		});
 		ctx.waitTicks(10);
 		ctx.takeScreenshot("zebra_finch_colours_side");
-		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0.0F, 0.0F, false));
+		server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0.0F, 0.0F));
 		server.runCommand("kill @e[type=little_birds:zebra_finch]");
 		ctx.waitTicks(5);
 	}
@@ -886,14 +895,10 @@ public class BudgieTest implements FabricClientGameTest {
 	/** A bird's spawn weight in a biome, 0 if it isn't listed. */
 	private static int weightOf(TestServerContext server, ResourceKey<Biome> biome, EntityType<?> type) {
 		return server.computeOnServer(s -> {
-			Biome b = s.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(biome).value();
-			var entry = b.getAttributes().get(EnvironmentAttributes.NATURAL_MOB_SPAWNS);
-			if (entry == null) {
-				return 0;
-			}
-			MobSpawnSettings spawns = (MobSpawnSettings) entry.argument();
-			return spawns.getMobsToSpawn(MobCategory.CREATURE).unwrap().stream()
-					.filter(w -> w.value().type() == type).mapToInt(w -> w.weight()).sum();
+			Biome b = s.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(biome).value();
+			MobSpawnSettings spawns = b.getMobSettings();
+			return spawns.getMobs(MobCategory.CREATURE).unwrap().stream()
+					.filter(w -> w.type == type).mapToInt(w -> w.getWeight().asInt()).sum();
 		});
 	}
 
@@ -907,8 +912,8 @@ public class BudgieTest implements FabricClientGameTest {
 			ServerLevel level = s.overworld();
 			List<Budgie> birds = new ArrayList<>();
 			for (int i = 0; i < 2; i++) {
-				Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-				b.snapTo(home.getX() + 1.5 + i, home.getY(), home.getZ() + 1.5, 0, 0);
+				Budgie b = Birds.BUDGIE.get().create(level);
+				b.moveTo(home.getX() + 1.5 + i, home.getY(), home.getZ() + 1.5, 0, 0);
 				b.setColour(i == 0 ? Budgie.Colour.GREEN : Budgie.Colour.BLUE);
 				b.tame(player(s));
 				level.addFreshEntity(b);
@@ -945,15 +950,15 @@ public class BudgieTest implements FabricClientGameTest {
 				Budgie parent = parents.get(0);
 				parent.setNoAi(true);
 				parent.setOnGround(true);
-				parent.snapTo(home.getX() + 3.5, home.getY(), home.getZ() + 0.5, 0, 0);
+				parent.moveTo(home.getX() + 3.5, home.getY(), home.getZ() + 0.5, 0, 0);
 				chick.setNoAi(true);
 				chick.setOnGround(true);
-				chick.snapTo(home.getX() + 3.5, home.getY(), home.getZ() + 1.5, 0, 0);
-				player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.8, java.util.Set.of(), -90.0F, 15.0F, false);
+				chick.moveTo(home.getX() + 3.5, home.getY(), home.getZ() + 1.5, 0, 0);
+				player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.8, -90.0F, 15.0F);
 			});
 			ctx.waitTicks(10);
 			ctx.takeScreenshot("budgie_chick");
-			server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0.0F, 0.0F, false));
+			server.runOnServer(s -> player(s).teleportTo(s.overworld(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, 0.0F, 0.0F));
 		}
 		server.runCommand("kill @e[type=little_birds:budgie]");
 		ctx.waitTicks(5);
@@ -962,8 +967,8 @@ public class BudgieTest implements FabricClientGameTest {
 			ServerLevel level = s.overworld();
 			List<Lovebird> birds = new ArrayList<>();
 			for (int i = 0; i < 3; i++) {
-				Lovebird b = Birds.LOVEBIRD.get().create(level, EntitySpawnReason.COMMAND);
-				b.snapTo(home.getX() + 1.5 + i, home.getY(), home.getZ() + 1.5, 0, 0);
+				Lovebird b = Birds.LOVEBIRD.get().create(level);
+				b.moveTo(home.getX() + 1.5 + i, home.getY(), home.getZ() + 1.5, 0, 0);
 				b.setColour(Lovebird.Colour.PEACH);
 				b.tame(player(s));
 				level.addFreshEntity(b);
@@ -989,8 +994,8 @@ public class BudgieTest implements FabricClientGameTest {
 		waitFor(ctx, server, 700, s -> !loves.get(0).isInLove());
 		// They have wandered meanwhile: side by side again, beside their owner, then fed together.
 		server.runOnServer(s -> {
-			loves.get(0).snapTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
-			loves.get(1).snapTo(home.getX() + 2.0, home.getY(), home.getZ() + 1.5, 0, 0);
+			loves.get(0).moveTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
+			loves.get(1).moveTo(home.getX() + 2.0, home.getY(), home.getZ() + 1.5, 0, 0);
 			loves.get(0).mobInteract(player(s), InteractionHand.MAIN_HAND);
 			loves.get(1).mobInteract(player(s), InteractionHand.MAIN_HAND);
 		});
@@ -1012,8 +1017,8 @@ public class BudgieTest implements FabricClientGameTest {
 		server.runCommand("gamemode survival @a");
 		Budgie bird = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
+			Budgie b = Birds.BUDGIE.get().create(level);
+			b.moveTo(home.getX() + 1.5, home.getY(), home.getZ() + 1.5, 0, 0);
 			b.setNoAi(true);
 			level.addFreshEntity(b);
 			player(s).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Foods.MILLET_SPRAY.get(), 2));
@@ -1052,8 +1057,8 @@ public class BudgieTest implements FabricClientGameTest {
 		// A chick fed a treat grows a little.
 		Budgie chick = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Budgie c = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			c.snapTo(home.getX() + 2.5, home.getY(), home.getZ() + 1.5, 0, 0);
+			Budgie c = Birds.BUDGIE.get().create(level);
+			c.moveTo(home.getX() + 2.5, home.getY(), home.getZ() + 1.5, 0, 0);
 			c.setNoAi(true);
 			c.tame(player(s));
 			c.setBaby(true);
@@ -1072,8 +1077,8 @@ public class BudgieTest implements FabricClientGameTest {
 		// Tempting: a wild budgie with its wits about it comes to the hand holding millet.
 		Budgie tempted = server.computeOnServer(s -> {
 			ServerLevel level = s.overworld();
-			Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-			b.snapTo(home.getX() + 6.5, home.getY(), home.getZ() + 0.5, 0, 0);
+			Budgie b = Birds.BUDGIE.get().create(level);
+			b.moveTo(home.getX() + 6.5, home.getY(), home.getZ() + 0.5, 0, 0);
 			level.addFreshEntity(b);
 			player(s).setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Foods.MILLET_SPRAY.get(), 1));
 			return b;
@@ -1092,7 +1097,7 @@ public class BudgieTest implements FabricClientGameTest {
 	}
 
 	private static void teleport(TestServerContext server, BlockPos to) {
-		server.runOnServer(s -> player(s).teleportTo(s.overworld(), to.getX() + 0.5, to.getY(), to.getZ() + 0.5, java.util.Set.of(), 0.0F, 0.0F, false));
+		server.runOnServer(s -> player(s).teleportTo(s.overworld(), to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0.0F, 0.0F));
 	}
 
 	/** Waits, in steps of ten ticks, until the condition holds on the server or the ticks run out. */
@@ -1131,7 +1136,7 @@ public class BudgieTest implements FabricClientGameTest {
 	}
 
 	private static boolean rule(TestServerContext server, BlockPos at) {
-		return server.computeOnServer(s -> SpawnPlacements.checkSpawnRules(Birds.BUDGIE.get(), s.overworld(), EntitySpawnReason.NATURAL, at, s.overworld().getRandom()));
+		return server.computeOnServer(s -> SpawnPlacements.checkSpawnRules(Birds.BUDGIE.get(), s.overworld(), MobSpawnType.NATURAL, at, s.overworld().getRandom()));
 	}
 
 	/** The savanna and the jungle list the budgie among their creatures, with the mod's weights; the plains don't. */
@@ -1145,14 +1150,10 @@ public class BudgieTest implements FabricClientGameTest {
 	/** The budgie's spawn weight in a biome, 0 if it isn't listed. */
 	private static int weight(TestServerContext server, ResourceKey<Biome> biome) {
 		return server.computeOnServer(s -> {
-			Biome b = s.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(biome).value();
-			var entry = b.getAttributes().get(EnvironmentAttributes.NATURAL_MOB_SPAWNS);
-			if (entry == null) {
-				return 0;
-			}
-			MobSpawnSettings spawns = (MobSpawnSettings) entry.argument();
-			return spawns.getMobsToSpawn(MobCategory.CREATURE).unwrap().stream()
-					.filter(w -> w.value().type() == Birds.BUDGIE.get()).mapToInt(w -> w.weight()).sum();
+			Biome b = s.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(biome).value();
+			MobSpawnSettings spawns = b.getMobSettings();
+			return spawns.getMobs(MobCategory.CREATURE).unwrap().stream()
+					.filter(w -> w.type == Birds.BUDGIE.get()).mapToInt(w -> w.getWeight().asInt()).sum();
 		});
 	}
 

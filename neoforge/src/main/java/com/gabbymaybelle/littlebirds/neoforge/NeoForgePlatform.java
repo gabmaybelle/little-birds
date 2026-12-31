@@ -9,7 +9,7 @@ import java.util.function.Supplier;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -27,7 +27,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
  * on NeoForge ({@code data/little_birds/neoforge/biome_modifier/}), so a mob's spawn list is not used here.
  */
 public class NeoForgePlatform implements Platform {
-	private record Pending<T>(ResourceKey<? extends Registry<T>> registry, Identifier id, Supplier<T> factory) {
+	private record Pending<T>(ResourceKey<? extends Registry<T>> registry, ResourceLocation id, Supplier<T> factory) {
 		void offer(RegisterEvent event) {
 			if (event.getRegistryKey().equals(registry)) {
 				event.register(registry, id, factory);
@@ -64,7 +64,7 @@ public class NeoForgePlatform implements Platform {
 
 	@Override
 	@SuppressWarnings("unchecked")
-	public <T> Supplier<T> register(ResourceKey<? extends Registry<T>> registry, Identifier id, Supplier<T> factory) {
+	public <T> Supplier<T> register(ResourceKey<? extends Registry<T>> registry, ResourceLocation id, Supplier<T> factory) {
 		pending.add(new Pending<>(registry, id, factory));
 		ResourceKey<T> key = ResourceKey.create(registry, id);
 		return new Supplier<>() {
@@ -73,8 +73,8 @@ public class NeoForgePlatform implements Platform {
 			@Override
 			public T get() {
 				if (value == null) {
-					Registry<T> target = (Registry<T>) BuiltInRegistries.REGISTRY.getValue(registry.identifier());
-					value = target.getValue(key);
+					Registry<T> target = (Registry<T>) BuiltInRegistries.REGISTRY.get(registry.location());
+					value = target.get(key);
 					if (value == null) {
 						throw new IllegalStateException(id + " isn't registered yet");
 					}
@@ -87,12 +87,11 @@ public class NeoForgePlatform implements Platform {
 	@Override
 	@SuppressWarnings("unchecked")
 	public <T extends Mob> Supplier<EntityType<T>> registerMob(MobSpec<T> spec) {
-		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, spec.id());
 		Supplier<EntityType<?>> registered = register(Registries.ENTITY_TYPE, spec.id(), () -> EntityType.Builder.of(spec.factory(), spec.category())
 				.sized(spec.width(), spec.height())
 				.eyeHeight(spec.eyeHeight())
 				.clientTrackingRange(8)
-				.build(key));
+				.build(spec.id().toString()));
 		Supplier<EntityType<T>> type = () -> (EntityType<T>) registered.get();
 		mobs.add(new PendingMob<>(spec, type));
 		return type;

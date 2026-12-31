@@ -5,7 +5,10 @@
 	"name": "Little Birds game tests",
 	"environment": "*",
 	"entrypoints": {
-		"fabric-client-gametest": [
+		"client": [
+			"com.gabbymaybelle.littlebirds.gametest.harness.GameTestRunner"
+		],
+		"little_birds:gametest": [
 			"com.gabbymaybelle.littlebirds.gametest.BudgieTest"
 		]
 	},

@@ -1,7 +1,6 @@
 package com.gabbymaybelle.littlebirds.client;
 
 import com.gabbymaybelle.littlebirds.LittleBirds;
-import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -17,7 +16,7 @@ import net.minecraft.util.Mth;
  * stands up when it says hello or takes off. The texture is 64x32; {@code tools/draw-art.py}
  * paints it box by box in the same layout.
  */
-public class CockatielModel extends EntityModel<BirdRenderState> {
+public class CockatielModel extends BirdModel {
 	public static final ModelLayerLocation LAYER = new ModelLayerLocation(LittleBirds.id("cockatiel"), "main");
 
 	/** The crest's angle swept back (calm) and standing (alert), as x rotations of the hinge. */
@@ -86,8 +85,7 @@ public class CockatielModel extends EntityModel<BirdRenderState> {
 	}
 
 	@Override
-	public void setupAnim(BirdRenderState state) {
-		super.setupAnim(state);
+	protected void setupAnim(BirdRenderState state) {
 		this.head.xRot = state.xRot * Mth.DEG_TO_RAD;
 		this.head.yRot = state.yRot * Mth.DEG_TO_RAD;
 		if (state.shaking > 0.0F) {

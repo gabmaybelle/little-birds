@@ -2,7 +2,7 @@ package com.gabbymaybelle.littlebirds;
 
 import java.util.List;
 import java.util.function.Supplier;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -20,7 +20,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * {@code data/little_birds/neoforge/biome_modifier/}, and the game tests check both agree.
  */
 public record MobSpec<T extends Mob>(
-		Identifier id,
+		ResourceLocation id,
 		EntityType.EntityFactory<T> factory,
 		MobCategory category,
 		float width,

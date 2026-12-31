@@ -3,7 +3,7 @@ package com.gabbymaybelle.littlebirds;
 import com.gabbymaybelle.littlebirds.platform.Services;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.CreativeModeTab;
@@ -27,11 +27,10 @@ import net.minecraft.world.item.ItemStack;
  * </ul>
  */
 public final class Foods {
-	public static final Identifier MILLET_SPRAY_ID = LittleBirds.id("millet_spray");
-	private static final ResourceKey<Item> MILLET_SPRAY_KEY = ResourceKey.create(Registries.ITEM, MILLET_SPRAY_ID);
+	public static final ResourceLocation MILLET_SPRAY_ID = LittleBirds.id("millet_spray");
 
 	public static final Supplier<Item> MILLET_SPRAY = Services.PLATFORM.register(Registries.ITEM, MILLET_SPRAY_ID,
-			() -> new Item(new Item.Properties().setId(MILLET_SPRAY_KEY)));
+			() -> new Item(new Item.Properties()));
 
 	public static final TagKey<Item> SNACKS = TagKey.create(Registries.ITEM, LittleBirds.id("snacks"));
 	public static final TagKey<Item> REFUSED = TagKey.create(Registries.ITEM, LittleBirds.id("refused"));
@@ -58,7 +57,7 @@ public final class Foods {
 
 	/** Touching the class registers the item; this puts it with the other foods in the creative menu. */
 	public static void register() {
-		ResourceKey<CreativeModeTab> food = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.withDefaultNamespace("food_and_drinks"));
+		ResourceKey<CreativeModeTab> food = ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.withDefaultNamespace("food_and_drinks"));
 		Services.PLATFORM.addToCreativeTab(food, MILLET_SPRAY);
 	}
 }

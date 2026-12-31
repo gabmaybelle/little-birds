@@ -3,7 +3,7 @@ package com.gabbymaybelle.littlebirds.fabric;
 import com.gabbymaybelle.littlebirds.LittleBirds;
 import com.gabbymaybelle.littlebirds.Shoulder;
 import net.fabricmc.api.ModInitializer;
-import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.world.InteractionResult;
 
@@ -16,6 +16,6 @@ public class LittleBirdsFabric implements ModInitializer {
 		UseBlockCallback.EVENT.register((player, level, hand, hit) ->
 				Shoulder.trySetDown(player, level, hit.getBlockPos(), hit.getDirection()) ? InteractionResult.SUCCESS : InteractionResult.PASS);
 		// A player who changes worlds takes the bird on their shoulder along.
-		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, destination) -> Shoulder.followAcrossWorlds(player, origin));
+		ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD.register((player, origin, destination) -> Shoulder.followAcrossWorlds(player, origin));
 	}
 }

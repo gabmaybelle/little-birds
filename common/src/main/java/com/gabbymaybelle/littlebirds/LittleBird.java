@@ -1,8 +1,11 @@
 package com.gabbymaybelle.littlebirds;
 
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -21,11 +24,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityEvent;
-import net.minecraft.world.entity.EntityReference;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -43,7 +45,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomFlyingGoal;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.animal.Animal;
-import net.minecraft.world.entity.animal.parrot.ShoulderRidingEntity;
+import net.minecraft.world.entity.animal.ShoulderRidingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -51,11 +53,9 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathType;
-import net.minecraft.world.level.portal.TeleportTransition;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * What every little bird shares. It is built on vanilla's shoulder-riding tamable base (what the
@@ -71,6 +71,8 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 	private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(LittleBird.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> DATA_PERCHED = SynchedEntityData.defineId(LittleBird.class, EntityDataSerializers.BOOLEAN);
 	private static final EntityDataAccessor<Boolean> DATA_ON_SHOULDER = SynchedEntityData.defineId(LittleBird.class, EntityDataSerializers.BOOLEAN);
+	/** Asleep on its perch, as the server sees it: on this version a client can't tell night from day by itself. */
+	private static final EntityDataAccessor<Boolean> DATA_ASLEEP = SynchedEntityData.defineId(LittleBird.class, EntityDataSerializers.BOOLEAN);
 
 	/** How far from the perch its owner can be and still count as home; farther, and the bird stays rather than follows. */
 	public static final double HOME_RANGE = 16.0;
@@ -125,15 +127,15 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 
 	protected LittleBird(EntityType<? extends LittleBird> type, Level level) {
 		super(type, level);
-		this.moveControl = new FlyingMoveControl<>(this, 10, false);
-		this.setPathfindingMalus(PathType.FIRE_IN_NEIGHBOR, -1.0F);
-		this.setPathfindingMalus(PathType.FIRE, -1.0F);
+		this.moveControl = new FlyingMoveControl(this, 10, false);
+		this.setPathfindingMalus(PathType.DANGER_FIRE, -1.0F);
+		this.setPathfindingMalus(PathType.DAMAGE_FIRE, -1.0F);
 		this.setPathfindingMalus(PathType.COCOA, -1.0F);
 	}
 
 	/** The attributes every bird shares, with its own health. */
 	protected static AttributeSupplier.Builder birdAttributes(double health) {
-		return Animal.createAnimalAttributes()
+		return Mob.createMobAttributes()
 				.add(Attributes.MAX_HEALTH, health)
 				.add(Attributes.FLYING_SPEED, 0.4F)
 				.add(Attributes.MOVEMENT_SPEED, 0.2F);
@@ -198,18 +200,12 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 	}
 
 	@Override
-	public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, EntitySpawnReason reason, @Nullable SpawnGroupData groupData) {
+	public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType reason, @Nullable SpawnGroupData groupData) {
 		this.setVariant(level.getRandom().nextInt(this.variantCount()));
 		if (groupData == null) {
 			groupData = new AgeableMob.AgeableMobGroupData(false);
 		}
 		return super.finalizeSpawn(level, difficulty, reason, groupData);
-	}
-
-	/** Chicks: a bird can be a baby, a small one that grows up in about twenty minutes. */
-	@Override
-	protected boolean canBeABaby() {
-		return true;
 	}
 
 	@Override
@@ -285,9 +281,9 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 	public void setPerch(@Nullable BlockPos pos) {
 		this.perch = pos == null ? null : pos.immutable();
 		if (pos == null) {
-			this.setHomeTo(BlockPos.ZERO, -1);
+			this.restrictTo(BlockPos.ZERO, -1);
 		} else {
-			this.setHomeTo(pos, WANDER_RANGE);
+			this.restrictTo(pos, WANDER_RANGE);
 		}
 	}
 
@@ -302,7 +298,10 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 
 	/** Whether the bird is asleep on its perch: on it, after dark. */
 	public boolean isRoosting() {
-		return this.isPerched() && this.level().isDarkOutside();
+		if (this.level().isClientSide()) {
+			return this.entityData.get(DATA_ASLEEP);
+		}
+		return this.isPerched() && this.level().isNight();
 	}
 
 	@Override
@@ -338,8 +337,10 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel level) {
-		super.customServerAiStep(level);
+	protected void customServerAiStep() {
+		super.customServerAiStep();
+		ServerLevel level = (ServerLevel) this.level();
+		this.entityData.set(DATA_ASLEEP, this.isPerched() && level.isNight());
 		// On a shoulder nothing moves it but its owner; the look goals still turn its head.
 		this.goalSelector.setControlFlag(Goal.Flag.MOVE, !this.isOnShoulder());
 		if (this.isOnShoulder() && this.tickCount % 10 == 0 && !(this.getOwner() instanceof Player owner && owner.isAlive() && !owner.isSpectator())) {
@@ -381,11 +382,11 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 
 	/** The owner, if online, alive and in another world than the bird. */
 	private @Nullable ServerPlayer ownerInAnotherWorld(ServerLevel level) {
-		EntityReference<LivingEntity> reference = this.getOwnerReference();
-		if (reference == null) {
+		UUID id = this.getOwnerUUID();
+		if (id == null) {
 			return null;
 		}
-		ServerPlayer owner = level.getServer().getPlayerList().getPlayer(reference.getUUID());
+		ServerPlayer owner = level.getServer().getPlayerList().getPlayer(id);
 		return owner != null && owner.isAlive() && !owner.isSpectator() && owner.level() != level ? owner : null;
 	}
 
@@ -401,7 +402,7 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 		float yaw = owner.yBodyRot;
 		float rad = yaw * Mth.DEG_TO_RAD;
 		Vec3 seat = new Vec3(owner.getX() - Mth.cos(rad) * SHOULDER_OUT, owner.getY() + SHOULDER_UP, owner.getZ() - Mth.sin(rad) * SHOULDER_OUT);
-		this.teleport(new TeleportTransition(there, seat, Vec3.ZERO, yaw, 0.0F, TeleportTransition.DO_NOTHING));
+		this.changeDimension(new DimensionTransition(there, seat, Vec3.ZERO, yaw, 0.0F, DimensionTransition.DO_NOTHING));
 	}
 
 	/** Whether the bird is on its owner's shoulder. */
@@ -434,7 +435,7 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 			return;
 		}
 		LivingEntity owner = this.getOwner();
-		long now = level.getOverworldClockTime();
+		long now = level.getDayTime();
 		if (owner == null || (!this.isOnShoulder() && this.distanceToSqr(owner) > GREETING_REACH * GREETING_REACH)) {
 			if (this.lastSawOwner > now) {
 				this.lastSawOwner = now; // the clock was turned back
@@ -459,7 +460,7 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 	}
 
 	@Override
-	public void handleEntityEvent(@EntityEvent.Value byte id) {
+	public void handleEntityEvent(byte id) {
 		if (id == GREET_EVENT) {
 			this.greetTicks = this.greetingTicks();
 		} else if (id == SHAKE_EVENT) {
@@ -474,7 +475,7 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 	@Override
 	public void tame(Player player) {
 		super.tame(player);
-		this.lastSawOwner = this.level().getOverworldClockTime();
+		this.lastSawOwner = this.level().getDayTime();
 	}
 
 	/** Its owner calls it to a perch: that perch is home now, and it goes at once. */
@@ -615,7 +616,7 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 			return InteractionResult.SUCCESS;
 		}
 		if (this.level() instanceof ServerLevel level) {
-			level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, stack.getItem()), this.getX(), this.getY() + this.getBbHeight() * 0.6, this.getZ(), 6, 0.1, 0.1, 0.1, 0.05);
+			level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(stack.getItem())), this.getX(), this.getY() + this.getBbHeight() * 0.6, this.getZ(), 6, 0.1, 0.1, 0.1, 0.05);
 		}
 		this.usePlayerItem(player, hand, stack);
 		this.playEatingSound();
@@ -639,7 +640,7 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 	 * {@code natural_spawning} is on, at the {@code spawn_chance} rate. Spawn eggs and commands
 	 * don't come through here.
 	 */
-	public static boolean checkSpawnRules(EntityType<? extends LittleBird> type, LevelAccessor level, EntitySpawnReason reason, BlockPos pos, RandomSource random) {
+	public static boolean checkSpawnRules(EntityType<? extends LittleBird> type, LevelAccessor level, MobSpawnType reason, BlockPos pos, RandomSource random) {
 		if (!Settings.naturalSpawning || random.nextInt(100) >= Settings.spawnChance) {
 			return false;
 		}
@@ -655,13 +656,13 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 	/** The chick: the same kind of bird, in one parent's colour at random, belonging to the same owner. */
 	@Override
 	public @Nullable AgeableMob getBreedOffspring(ServerLevel level, AgeableMob partner) {
-		LittleBird chick = (LittleBird) this.getType().create(level, EntitySpawnReason.BREEDING);
+		LittleBird chick = (LittleBird) this.getType().create(level);
 		if (chick == null) {
 			return null;
 		}
 		LittleBird other = (LittleBird) partner;
 		chick.setVariant(this.random.nextBoolean() ? this.getVariant() : other.getVariant());
-		chick.setOwnerReference(this.getOwnerReference());
+		chick.setOwnerUUID(this.getOwnerUUID());
 		chick.setTame(true, false);
 		return chick;
 	}
@@ -698,6 +699,13 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 
 	private float nextFlap = 1.0F;
 
+	/** The little crunch of a bird eating. */
+	private void playEatingSound() {
+		if (!this.isSilent()) {
+			this.level().playSound(null, this.getX(), this.getY(), this.getZ(), SoundEvents.PARROT_EAT, this.getSoundSource(), 1.0F, this.getVoicePitch());
+		}
+	}
+
 	@Override
 	protected void onFlap() {
 		this.playSound(SoundEvents.PARROT_FLY, 0.15F, 1.0F);
@@ -728,12 +736,14 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 	}
 
 	@Override
-	public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-		if (this.isInvulnerableTo(level, source)) {
+	public boolean hurt(DamageSource source, float damage) {
+		if (this.isInvulnerableTo(source)) {
 			return false;
 		}
-		this.setOrderedToSit(false);
-		return super.hurtServer(level, source, damage);
+		if (!this.level().isClientSide()) {
+			this.setOrderedToSit(false);
+		}
+		return super.hurt(source, damage);
 	}
 
 	/** Which of its colours this bird is. */
@@ -751,38 +761,33 @@ public abstract class LittleBird extends ShoulderRidingEntity {
 		data.define(DATA_VARIANT, 0);
 		data.define(DATA_PERCHED, false);
 		data.define(DATA_ON_SHOULDER, false);
+		data.define(DATA_ASLEEP, false);
 	}
 
 	@Override
-	protected void addAdditionalSaveData(ValueOutput output) {
-		super.addAdditionalSaveData(output);
-		output.putInt("Variant", this.getVariant());
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("Variant", this.getVariant());
 		if (this.perch != null) {
-			output.store("Perch", BlockPos.CODEC, this.perch);
+			tag.put("Perch", NbtUtils.writeBlockPos(this.perch));
 		}
-		output.putLong("LastSawOwner", this.lastSawOwner);
-		output.putBoolean("OnShoulder", this.isOnShoulder());
+		tag.putLong("LastSawOwner", this.lastSawOwner);
+		tag.putBoolean("OnShoulder", this.isOnShoulder());
 	}
 
 	@Override
-	protected void readAdditionalSaveData(ValueInput input) {
-		super.readAdditionalSaveData(input);
-		// "Colour" is what the first release saved; a world from then keeps its birds' colours.
-		this.setVariant(input.getIntOr("Variant", input.getIntOr("Colour", 0)));
-		this.setPerch(input.read("Perch", BlockPos.CODEC).orElse(null));
-		this.lastSawOwner = input.getLongOr("LastSawOwner", -1L);
-		if (input.getBooleanOr("OnShoulder", false)) {
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.setVariant(tag.getInt("Variant"));
+		this.setPerch(NbtUtils.readBlockPos(tag, "Perch").orElse(null));
+		this.lastSawOwner = tag.contains("LastSawOwner") ? tag.getLong("LastSawOwner") : -1L;
+		if (tag.getBoolean("OnShoulder")) {
 			this.setOnShoulder(true);
 		}
 	}
 
 	public boolean isFlying() {
 		return !this.onGround();
-	}
-
-	@Override
-	protected boolean omnidirectionalAirMover() {
-		return true;
 	}
 
 	@Override

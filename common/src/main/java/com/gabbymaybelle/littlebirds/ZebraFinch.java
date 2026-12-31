@@ -3,6 +3,7 @@ package com.gabbymaybelle.littlebirds;
 import java.util.EnumSet;
 import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
@@ -10,9 +11,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.storage.ValueInput;
-import net.minecraft.world.level.storage.ValueOutput;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A zebra finch: the smallest little bird, with a red beak, in three colours, that likes
@@ -166,12 +165,13 @@ public class ZebraFinch extends LittleBird {
 
 	/** Whether it is in a state to sing: awake, on its feet or its seat, by day. */
 	private boolean canSing(ServerLevel level) {
-		return !this.isBaby() && !this.isFlying() && !this.isRoosting() && !this.isOnShoulder() && !level.isDarkOutside();
+		return !this.isBaby() && !this.isFlying() && !this.isRoosting() && !this.isOnShoulder() && !level.isNight();
 	}
 
 	@Override
-	protected void customServerAiStep(ServerLevel level) {
-		super.customServerAiStep(level);
+	protected void customServerAiStep() {
+		super.customServerAiStep();
+		ServerLevel level = (ServerLevel) this.level();
 		if (this.quiet > 0) {
 			this.quiet--;
 		}
@@ -203,15 +203,15 @@ public class ZebraFinch extends LittleBird {
 	}
 
 	@Override
-	protected void addAdditionalSaveData(ValueOutput output) {
-		super.addAdditionalSaveData(output);
-		output.putInt("NextSong", this.nextSong);
+	public void addAdditionalSaveData(CompoundTag tag) {
+		super.addAdditionalSaveData(tag);
+		tag.putInt("NextSong", this.nextSong);
 	}
 
 	@Override
-	protected void readAdditionalSaveData(ValueInput input) {
-		super.readAdditionalSaveData(input);
-		this.nextSong = input.getIntOr("NextSong", -1);
+	public void readAdditionalSaveData(CompoundTag tag) {
+		super.readAdditionalSaveData(tag);
+		this.nextSong = tag.contains("NextSong") ? tag.getInt("NextSong") : -1;
 	}
 
 	@Override

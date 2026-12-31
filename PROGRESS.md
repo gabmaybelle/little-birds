@@ -43,6 +43,57 @@ which checks fail, code put back), what was learned, and what was deliberately n
   replace them in the same layout.
 - **Not yet:** nothing planned is left unbuilt; no known bugs.
 
+## Branch 1.21.1
+
+The 1.21.1 build for Fabric and NeoForge, version `0.3.0+1.21.1` (NeoForge 21.1.262, Fabric API
+0.116.17, compiled for Java 21). Same birds and features as 0.3.0 on `main`.
+
+- Build: Loom with the official Mojang names (`fabric-loom`, `modImplementation`), Java 21 output,
+  the Fabric jar named through the remap tasks, the NeoForge test server pointed at the test mod
+  by `neoforge.enabledGameTestNamespaces`.
+- Drawing: this version has no render states, so `BirdModel` (new, shared by the five models)
+  reads the bird into a small `BirdRenderState` each frame and each model animates from that as
+  before; `BirdRenderer` is a `MobRenderer` that sizes a chick itself and hides a bird on your own
+  shoulder in first person.
+- Asleep on the perch is synced to the client (a client can't tell night from day by itself on
+  this version); the server sets it each tick.
+- Code: save data is plain NBT (`Variant`, `Perch`, `LastSawOwner`, `OnShoulder`, and each bird's
+  own keys); following through a portal uses `changeDimension`; `hurt` replaces `hurtServer`;
+  the perch has its codec and the six-argument `updateShape`; spawn eggs are the two-colour kind
+  with both colours white, so their own art shows untinted; a block click with no face sets the
+  bird down on top of the block (the 26.1.2 fix).
+- Data: recipes use ingredient objects; the recipe advancements use `"recipe"`; the perch loot
+  table uses a `conditions` list; the biome modifiers use `minCount`/`maxCount`; item models live
+  in `models/item/` (the perch has one now) and the 26.x `items/` definitions are gone.
+- Fabric: `ItemGroupEvents`, `ServerEntityWorldChangeEvents`, `EntityModelLayerRegistry`,
+  `spawnRestriction`, and Fabric's own `build()` for the entity types (the game's has a data fixer
+  lookup that logs an error for a modded mob).
+- Tests, NeoForge: the game tests are found by annotation on this version
+  (`LittleBirdsGameTests`), in two batches (the night tests, then the morning ones), with an
+  `empty` template beside `room`. The mock player is put beside the two night tests: it starts
+  at the world spawn here, and a tamed bird flew off after it. All 16 required tests pass.
+- Tests, Fabric: no client game test API on this version, so the test brings its own small
+  harness (`fabric/src/gametest/.../harness`, run by `:fabric:runClientGameTest` with
+  `little_birds.gametest` set). `BudgieTest` is ported to it and passes in a real game: 137 checks,
+  no error lines, and the screenshots show all five birds, their colours, a chick and the perch.
+- Servers: a dedicated server with only this mod loads with no problem lines on both loaders; all
+  five birds summon, the perch places, and its loot table drops a perch.
+- CI: no EGL step (this version's window works under Xvfb as is); the compat mods are fetched for
+  1.21.1, with Cozy Core from its newest `+1.21.1` release.
+- Fixed on the way: a shoulder bird stayed behind when its owner left a world whose chunks then
+  stopped ticking. The owner has already gone when the world-change event runs, and on this
+  version `isOwnedBy` looks the owner up in the bird's own world, so the follow now matches
+  the owner by id.
+- Tests, NeoForge in a real game: `:neoforge:runClientTest` runs `neoforge/src/clienttest` (a
+  small step harness, since NeoForge has no client game test API). 26 checks pass: all five
+  birds drawn by their own renderer with a texture that exists, the shoulder ride to the Nether
+  and back through NeoForge's own dimension event, the set-down on a perch, and the client
+  knowing the bird is asleep at night. Proof run: with the owner-by-id fix taken out, the
+  return trip and the six checks after it fail.
+- Not checked: both loaders alongside the compat mods (the first push's CI runs that).
+- Known difference: a dispenser throws a bird's spawn egg out as an item (the game lists its own
+  eggs for dispensers before mods load on this version).
+
 ## Next
 
 1. The listings on Modrinth and CurseForge catch up with the newest release (five birds, the
@@ -56,6 +107,7 @@ New ideas during the build go to 0.2.0 or later, never into 0.1.0.
 
 | Date | What happened |
 |---|---|
+| 2026-12-31 | Branch `1.21.1`: the port to Minecraft 1.21.1 on Fabric and NeoForge, asked for by a player (details in "Branch 1.21.1" above). The NeoForge game tests pass, all 16; two failed first because the mock player starts at the world spawn on this version and the tamed birds followed it away from their perch, fixed in the tests by standing the player beside them. Both jars load on a dedicated server with no problem lines, all five birds summoned. Learned: a client only works out night once on this version, so "asleep" has to be synced; Fabric's `build()` avoids a data fixer error per mob. The Fabric in-game test passes, 137 checks; it found the shoulder bird left behind on the way back from the Nether (the owner is looked up in the bird's own world on this version; matched by id now), and that a bird on the shoulder dies with its owner in lava, which is why the test player hovers there. NeoForge now has an in-game test of its own (26 checks pass; it fails on the return trip with the fix taken out, so NeoForge had the same bug). Not done: the compat runs; spawn eggs don't hatch from dispensers. |
 | 2026-11-05 | The hand play of the 0.3.0 jar found two canaries on one seat: using a perch called the player's nearest bird to it whatever bird already called it home (and a shoulder bird set down on it took it too); only the perch-finding goal had ever checked. The perch now knows who has a seat on it (its home birds, the sharing rules, how many mates a bird allows; the finding goal uses the same check): using a taken perch calls its own bird back if it is off its seat and otherwise does nothing, a free perch takes the nearest bird, and a shoulder bird set down on someone else's perch hops down at its owner's feet. Also: a finch whose answer falls due while it can't sing (still landing) now keeps it for up to five seconds and sings at its first chance, after the compat run dropped one. New checks: Fabric: using a perch another bird calls home gives nothing to a second bird, using it while its own bird is off its seat calls that bird back, and a shoulder bird set down on another bird's perch hops down beside it; NeoForge: one test (the same first two). NeoForge 16 of 16 alone and with the compat mods; proof run: with the call's seat check switched off, the second bird is handed the perch and the test fails; code put back. Found on the way: the NeoForge greeting test could greet early, because the night tests in the same batch set the clock as they start, in the same tick the greeting test tamed its bird, and a jump of an hour after taming reads as the owner having been away; it now tames its bird ten ticks in. A test's bird that isn't under test should have no AI: tests run side by side, and one went and claimed a neighbouring test's perch. A per-tick watch must stop itself after a failure, or its next tick fails again and overwrites the report. |
 | 2026-11-05 | Session 10: the zebra finch, the second song bird. The smallest bird (3 health; the canary's finch build smaller and rounder, a short square tail, the stubby beak red on every colour), three colours painted by the art script (the grey with orange cheeks, a tear stripe, dotted chestnut flanks and a barred tail; the fawn; the white), a spawn egg, wild in plains and sunflower plains always three together (`#little_birds:zebra_finch_spawns`). Company: a finch that drifts more than four blocks from the nearest other finch flies back to it; any two finches may share a perch and sit either side of the middle, and a third looks elsewhere (a bird now says how many perch mates it allows, and the perch goal counts them: a lovebird one, its partner; a finch one). The voice: by day a tamed finch sings a short phrase every twenty to sixty seconds; a finch within eight blocks that hears a phrase answers it a second or two later, an answer gets no answer, and a finch stays quiet for five seconds after a phrase; a millet spray gets a phrase. Fourteen mono OGG cuts from two CC0 Freesound recordings (TheKingOfGeeks360's pair of finches for the hello, petebuchwald's caged finch, a quiet recording lifted, for the beeps, the settling calls and the phrases). New checks: Fabric: the finch and its egg are registered, its four sound events have files, 3 health, its colour, tamed with seeds, a sneak-use leaves it put, a second finch six blocks away flies to the first, a phrase is answered and the answer isn't, by day a tamed finch sings on its own within a minute and is answered, two finches call one perch home and at night sit on it 0.40 apart, a third gets no seat there, plains list it at weight 6 and savannas don't; screenshots of the shared perch at dusk, the finch beside a budgie, and the three colours; 131 of 131 checks alone and 135 of 135 with the compat mods. NeoForge: one finch test in the morning batch (registered, 3 health, colour, tamed, no shoulder, company kept, a phrase answered within 80 ticks and the answer not, both called to one perch and perched 0.40 apart, the weights); 15 of 15 alone and with the compat mods. Proof run: with answering switched off, the NeoForge finch test fails for want of an answer; code put back. Found on the way: the Fabric test world is a jungle, so wild parrots wandered into the posed screenshots; the test now turns natural spawning off (its spawn checks ask the rules directly). |
 | 2026-11-05 | Session 9: the canary, the first song bird. A finch build (the budgie's construction, a touch smaller: a slim body, a 2x2x2 head with a cap, a short straight beak instead of a hooked one, a notched tail of two feathers), 4 health, three colours (yellow, the red factor, white) painted by the art script, a spawn egg, wild in flower forests, meadows and cherry groves in twos and threes through a biome tag of the mod's own (`#little_birds:canary_spawns`; the NeoForge biome modifier reads the same tag). The shared bird gained a song: a bird may have a song sound, `sing()` plays it and tells clients to hold the singing pose (the head up, the beak opening and closing in time, the tail flicking); a treat now goes through a hook (a happy bob for most birds, a song for the canary); and a bird may decline shoulders (a sneak-use on a canary does nothing). The canary sings once each morning, in the first three hours after sunrise on the day clock, when it is tamed, grown, awake and not flying (the day it last sang is saved), and sings for a millet spray. Its voice: fourteen mono OGG cuts from four CC0 Freesound recordings (DaniloSFX's Canary Singing, ReadeOnly's CanaryArtie 1, 2 and 4, brfindla's Sennheiser canary): three hello trills, five tweets, three soft settling calls, three songs of five to seven seconds. New checks: Fabric: the canary and its egg are registered, its four sound events have files, it lives with 4 health, keeps its colour, is tamed with seeds, a sneak-use leaves it where it is, in the morning a tamed canary sings once and only once, a millet spray gets a song, at noon it is quiet, the next morning it sings again, flower forests and meadows list it at weight 10 and savannas don't; a side-on screenshot beside a budgie and one of the three colours; 110 of 110 checks alone and 114 of 114 with the compat mods. NeoForge: one canary test (registered, 4 health, colour, tamed, no shoulder, the clock set to the next morning, one song, a song for a treat, the weights); 14 of 14 alone and with the compat mods. Proof run: with the morning song switched off, the NeoForge canary test times out without a song; code put back. Found on the way: NeoForge game tests that share an environment run side by side in one batch, so a test that needs its own clock (morning, while the perch tests need night) gets an environment of its own, which runs as a batch of its own; an environment whose setup runs a function to set the time didn't move the clock, so the test sets it itself. |

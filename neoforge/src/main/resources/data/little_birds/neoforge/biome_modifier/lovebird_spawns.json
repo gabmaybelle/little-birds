@@ -4,10 +4,7 @@
 	"spawners": {
 		"type": "little_birds:lovebird",
 		"weight": 6,
-		"count": {
-			"type": "minecraft:uniform",
-			"min_inclusive": 2,
-			"max_inclusive": 2
-		}
+		"minCount": 2,
+		"maxCount": 2
 	}
 }

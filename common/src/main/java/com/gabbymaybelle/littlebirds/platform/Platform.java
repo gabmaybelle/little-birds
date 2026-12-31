@@ -4,7 +4,7 @@ import com.gabbymaybelle.littlebirds.MobSpec;
 import java.nio.file.Path;
 import java.util.function.Supplier;
 import net.minecraft.core.Registry;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -28,7 +28,7 @@ public interface Platform {
 	 * registry event, so the result is a supplier that is only valid once the game has finished
 	 * loading.
 	 */
-	<T> Supplier<T> register(ResourceKey<? extends Registry<T>> registry, Identifier id, Supplier<T> factory);
+	<T> Supplier<T> register(ResourceKey<? extends Registry<T>> registry, ResourceLocation id, Supplier<T> factory);
 
 	/**
 	 * Registers a mob: its entity type, default attributes, where it may spawn naturally and, on

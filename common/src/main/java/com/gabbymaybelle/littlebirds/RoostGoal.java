@@ -36,7 +36,7 @@ public class RoostGoal extends Goal {
 		if (perch == null || !this.free() || !this.nearHome(perch)) {
 			return false;
 		}
-		return this.bird.consumeCall() || this.bird.level().isDarkOutside() || this.bird.staysHome() || this.bird.getRandom().nextInt(DAYTIME_VISIT_CHANCE) == 0;
+		return this.bird.consumeCall() || this.bird.level().isNight() || this.bird.staysHome() || this.bird.getRandom().nextInt(DAYTIME_VISIT_CHANCE) == 0;
 	}
 
 	@Override
@@ -48,7 +48,7 @@ public class RoostGoal extends Goal {
 		if (!this.landed && this.flying > GIVE_UP_TICKS) {
 			return false;
 		}
-		return this.bird.level().isDarkOutside() || this.bird.staysHome() || this.dwell > 0;
+		return this.bird.level().isNight() || this.bird.staysHome() || this.dwell > 0;
 	}
 
 	private boolean free() {
@@ -94,7 +94,7 @@ public class RoostGoal extends Goal {
 			this.bird.setPos(seat.x, seat.y, seat.z);
 			this.bird.setDeltaMovement(Vec3.ZERO);
 			this.bird.setOnGround(true);
-			if (!this.bird.level().isDarkOutside()) {
+			if (!this.bird.level().isNight()) {
 				this.dwell--;
 			}
 			return;
@@ -149,7 +149,7 @@ public class RoostGoal extends Goal {
 		this.bird.setDeltaMovement(Vec3.ZERO);
 		this.bird.setPerched(true);
 		this.bird.setInSittingPose(true);
-		if (this.bird.level().isDarkOutside()) {
+		if (this.bird.level().isNight()) {
 			// Settling in for the night: a soft murmur, then quiet until morning.
 			this.bird.playSound(this.bird.settleSound(), 0.6F, this.bird.getVoicePitch());
 		}

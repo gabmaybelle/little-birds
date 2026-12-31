@@ -3,7 +3,7 @@
 	"criteria": {
 		"has_the_recipe": {
 			"conditions": {
-				"recipes": "little_birds:millet_spray"
+				"recipe": "little_birds:millet_spray"
 			},
 			"trigger": "minecraft:recipe_unlocked"
 		},

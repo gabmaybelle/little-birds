@@ -1,16 +1,16 @@
 package com.gabbymaybelle.littlebirds;
 
+import com.mojang.serialization.MapCodec;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
-import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -20,7 +20,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
@@ -36,10 +36,17 @@ public class PerchBlock extends HorizontalDirectionalBlock {
 	/** How far away a budgie can be called from (blocks). */
 	public static final double CALL_REACH = 16.0;
 
-	private static final VoxelShape BASE_AND_POST = Shapes.or(Block.column(6.0, 0.0, 2.0), Block.column(2.0, 2.0, 10.0));
+	private static final VoxelShape BASE_AND_POST = Shapes.or(Block.box(5.0, 0.0, 5.0, 11.0, 2.0, 11.0), Block.box(7.0, 2.0, 7.0, 9.0, 10.0, 9.0));
 	/** The bar runs along x when the perch faces north or south, along z when it faces east or west. */
 	private static final VoxelShape ALONG_X = Shapes.or(BASE_AND_POST, Block.box(2.0, 10.0, 7.0, 14.0, 12.0, 9.0));
 	private static final VoxelShape ALONG_Z = Shapes.or(BASE_AND_POST, Block.box(7.0, 10.0, 2.0, 9.0, 12.0, 14.0));
+
+	public static final MapCodec<PerchBlock> CODEC = simpleCodec(PerchBlock::new);
+
+	@Override
+	protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
+		return CODEC;
+	}
 
 	public PerchBlock(Properties properties) {
 		super(properties);
@@ -103,12 +110,12 @@ public class PerchBlock extends HorizontalDirectionalBlock {
 		if (bird != null) {
 			if (hasSeatFor(bird, level, pos)) {
 				Vec3 seat = seatFor(bird, pos);
-				bird.snapTo(seat.x, seat.y, seat.z, bird.getYRot(), 0.0F);
+				bird.moveTo(seat.x, seat.y, seat.z, bird.getYRot(), 0.0F);
 				bird.callTo(pos);
 			} else {
 				// Someone else's perch: it hops down at its owner's feet instead.
 				bird.setOnShoulder(false);
-				bird.snapTo(player.getX(), player.getY(), player.getZ(), bird.getYRot(), 0.0F);
+				bird.moveTo(player.getX(), player.getY(), player.getZ(), bird.getYRot(), 0.0F);
 			}
 			return InteractionResult.SUCCESS;
 		}
@@ -163,10 +170,10 @@ public class PerchBlock extends HorizontalDirectionalBlock {
 	}
 
 	@Override
-	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess ticks, BlockPos pos, Direction directionToNeighbour, BlockPos neighbourPos, BlockState neighbourState, RandomSource random) {
+	protected BlockState updateShape(BlockState state, Direction directionToNeighbour, BlockState neighbourState, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
 		return directionToNeighbour == Direction.DOWN && !state.canSurvive(level, pos)
 				? Blocks.AIR.defaultBlockState()
-				: super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random);
+				: super.updateShape(state, directionToNeighbour, neighbourState, level, pos, neighbourPos);
 	}
 
 	@Override

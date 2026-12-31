@@ -4,10 +4,7 @@
 	"spawners": {
 		"type": "little_birds:cockatiel",
 		"weight": 8,
-		"count": {
-			"type": "minecraft:uniform",
-			"min_inclusive": 2,
-			"max_inclusive": 3
-		}
+		"minCount": 2,
+		"maxCount": 3
 	}
 }

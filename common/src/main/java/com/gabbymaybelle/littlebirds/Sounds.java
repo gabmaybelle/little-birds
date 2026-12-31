@@ -3,7 +3,7 @@ package com.gabbymaybelle.littlebirds;
 import com.gabbymaybelle.littlebirds.platform.Services;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 
 /**
@@ -54,7 +54,7 @@ public final class Sounds {
 	}
 
 	private static Supplier<SoundEvent> sound(String name) {
-		Identifier id = LittleBirds.id(name);
+		ResourceLocation id = LittleBirds.id(name);
 		return Services.PLATFORM.register(Registries.SOUND_EVENT, id, () -> SoundEvent.createVariableRangeEvent(id));
 	}
 

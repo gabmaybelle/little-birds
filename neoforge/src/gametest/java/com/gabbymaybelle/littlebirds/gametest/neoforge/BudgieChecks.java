@@ -22,8 +22,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.attribute.EnvironmentAttributes;
-import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacements;
@@ -70,9 +69,9 @@ final class BudgieChecks {
 	static void lives(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
 		BlockPos at = helper.absolutePos(new BlockPos(0, 2, 0));
-		Budgie bird = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
+		Budgie bird = Birds.BUDGIE.get().create(level);
 		helper.assertTrue(bird != null, "a budgie should be creatable");
-		bird.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+		bird.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
 		bird.setColour(Budgie.Colour.YELLOW);
 		level.addFreshEntity(bird);
 		helper.runAfterDelay(40, () -> {
@@ -96,7 +95,7 @@ final class BudgieChecks {
 		ServerLevel level = helper.getLevel();
 		BlockPos at = helper.absolutePos(new BlockPos(0, 2, 0));
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		Budgie bird = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
+		Budgie bird = Birds.BUDGIE.get().create(level);
 		Runnable tidy = () -> {
 			bird.discard();
 			level.getServer().getPlayerList().remove(player);
@@ -104,7 +103,7 @@ final class BudgieChecks {
 		try {
 			player.setGameMode(GameType.CREATIVE);
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS, 64));
-			bird.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+			bird.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
 			bird.setNoAi(true);
 			level.addFreshEntity(bird);
 			int tries = 0;
@@ -136,14 +135,16 @@ final class BudgieChecks {
 		ServerLevel level = helper.getLevel();
 		// The 7x5x7 room: the perch towards one wall, the bird three blocks from it at the same height.
 		BlockPos perch = helper.absolutePos(new BlockPos(5, 1, 3));
-		helper.setTime(18000);
+		level.setDayTime(18000);
 		level.setBlockAndUpdate(perch.below(), Blocks.OAK_PLANKS.defaultBlockState());
 		level.setBlockAndUpdate(perch, Perch.BLOCK.get().defaultBlockState().setValue(PerchBlock.FACING, Direction.WEST));
 		level.setBlockAndUpdate(perch.above(), Blocks.AIR.defaultBlockState());
 		level.setBlockAndUpdate(perch.above(2), Blocks.AIR.defaultBlockState());
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		Budgie bird = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-		bird.snapTo(perch.getX() - 2.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
+		// The mock player starts at the world spawn, far from the test; a tamed bird would fly off after it.
+		player.setPos(perch.getX() - 2.5, perch.getY(), perch.getZ() + 0.5);
+		Budgie bird = Birds.BUDGIE.get().create(level);
+		bird.moveTo(perch.getX() - 2.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
 		bird.tame(player);
 		level.addFreshEntity(bird);
 		int[] phase = {0};
@@ -209,8 +210,8 @@ final class BudgieChecks {
 		BlockPos away = helper.absolutePos(new BlockPos(40, 1, 3));
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-		Budgie bird = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-		bird.snapTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5, 0, 0);
+		Budgie bird = Birds.BUDGIE.get().create(level);
+		bird.moveTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5, 0, 0);
 		Runnable tidy = () -> {
 			bird.discard();
 			level.getServer().getPlayerList().remove(player);
@@ -227,7 +228,7 @@ final class BudgieChecks {
 				helper.assertTrue(bird.greetings == 0, "a budgie just tamed should have nothing to say yet");
 				helper.assertTrue(bird.getAmbientSound() == Sounds.BUDGIE_CHATTER.get(), "awake, the budgie should chatter");
 				player.setPos(away.getX() + 0.5, away.getY(), away.getZ() + 0.5);
-				helper.setTime(level.getOverworldClockTime() + 1200);
+				level.setDayTime(level.getDayTime() + 1200);
 			} catch (RuntimeException e) {
 				tidy.run();
 				throw e;
@@ -282,8 +283,8 @@ final class BudgieChecks {
 		player.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
 		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 		player.setShiftKeyDown(true);
-		Budgie bird = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-		bird.snapTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5, 0, 0);
+		Budgie bird = Birds.BUDGIE.get().create(level);
+		bird.moveTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5, 0, 0);
 		bird.tame(player);
 		level.addFreshEntity(bird);
 		Budgie[] called = new Budgie[1];
@@ -352,8 +353,8 @@ final class BudgieChecks {
 				settled[0] = 1;
 				System.out.println("[little_birds_gametest] shoulder: settled on the perch");
 				bird.discard();
-				Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-				b.snapTo(perch.getX() - 3.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
+				Budgie b = Birds.BUDGIE.get().create(level);
+				b.moveTo(perch.getX() - 3.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
 				b.tame(player);
 				level.addFreshEntity(b);
 				called[0] = b;
@@ -378,11 +379,11 @@ final class BudgieChecks {
 		helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(Birds.COCKATIEL_ID), "the cockatiel should be registered");
 		helper.assertTrue(Birds.COCKATIEL_SPAWN_EGG.get() instanceof SpawnEggItem, "the cockatiel spawn egg should be registered");
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		Cockatiel bird = Birds.COCKATIEL.get().create(level, EntitySpawnReason.COMMAND);
+		Cockatiel bird = Birds.COCKATIEL.get().create(level);
 		try {
 			player.setGameMode(GameType.CREATIVE);
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS, 64));
-			bird.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+			bird.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
 			bird.setColour(Cockatiel.Colour.WHITEFACE);
 			bird.setNoAi(true);
 			level.addFreshEntity(bird);
@@ -411,14 +412,16 @@ final class BudgieChecks {
 		ServerLevel level = helper.getLevel();
 		BlockPos perch = helper.absolutePos(new BlockPos(5, 1, 3));
 		BlockPos at = helper.absolutePos(new BlockPos(2, 1, 3));
-		helper.setTime(18000);
+		level.setDayTime(18000);
 		level.setBlockAndUpdate(perch.below(), Blocks.OAK_PLANKS.defaultBlockState());
 		level.setBlockAndUpdate(perch, Perch.BLOCK.get().defaultBlockState().setValue(PerchBlock.FACING, Direction.WEST));
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		Lovebird a = Birds.LOVEBIRD.get().create(level, EntitySpawnReason.COMMAND);
-		Lovebird b = Birds.LOVEBIRD.get().create(level, EntitySpawnReason.COMMAND);
-		a.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
-		b.snapTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5, 0, 0);
+		// The mock player starts at the world spawn, far from the test; a tamed bird would fly off after it.
+		player.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+		Lovebird a = Birds.LOVEBIRD.get().create(level);
+		Lovebird b = Birds.LOVEBIRD.get().create(level);
+		a.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+		b.moveTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5, 0, 0);
 		a.setColour(Lovebird.Colour.BLUE);
 		a.tame(player);
 		b.tame(player);
@@ -481,10 +484,10 @@ final class BudgieChecks {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS, 64));
-		Budgie a = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-		Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-		a.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 1.5, 0, 0);
-		b.snapTo(at.getX() + 1.5, at.getY(), at.getZ() + 1.5, 0, 0);
+		Budgie a = Birds.BUDGIE.get().create(level);
+		Budgie b = Birds.BUDGIE.get().create(level);
+		a.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 1.5, 0, 0);
+		b.moveTo(at.getX() + 1.5, at.getY(), at.getZ() + 1.5, 0, 0);
 		a.setColour(Budgie.Colour.YELLOW);
 		b.setColour(Budgie.Colour.WHITE);
 		a.tame(player);
@@ -544,12 +547,12 @@ final class BudgieChecks {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS, 64));
-		Lovebird a = Birds.LOVEBIRD.get().create(level, EntitySpawnReason.COMMAND);
-		Lovebird b = Birds.LOVEBIRD.get().create(level, EntitySpawnReason.COMMAND);
-		Lovebird c = Birds.LOVEBIRD.get().create(level, EntitySpawnReason.COMMAND);
-		a.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 1.5, 0, 0);
-		b.snapTo(at.getX() + 1.5, at.getY(), at.getZ() + 1.5, 0, 0);
-		c.snapTo(at.getX() + 2.5, at.getY(), at.getZ() + 1.5, 0, 0);
+		Lovebird a = Birds.LOVEBIRD.get().create(level);
+		Lovebird b = Birds.LOVEBIRD.get().create(level);
+		Lovebird c = Birds.LOVEBIRD.get().create(level);
+		a.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 1.5, 0, 0);
+		b.moveTo(at.getX() + 1.5, at.getY(), at.getZ() + 1.5, 0, 0);
+		c.moveTo(at.getX() + 2.5, at.getY(), at.getZ() + 1.5, 0, 0);
 		for (Lovebird bird : List.of(a, b, c)) {
 			bird.tame(player);
 			level.addFreshEntity(bird);
@@ -612,11 +615,11 @@ final class BudgieChecks {
 		BlockPos at = helper.absolutePos(new BlockPos(0, 2, 0));
 		helper.assertTrue(BuiltInRegistries.ITEM.containsKey(Foods.MILLET_SPRAY_ID), "the millet spray should be registered");
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		Budgie bird = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-		Budgie chick = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
+		Budgie bird = Birds.BUDGIE.get().create(level);
+		Budgie chick = Birds.BUDGIE.get().create(level);
 		try {
 			player.setGameMode(GameType.SURVIVAL);
-			bird.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+			bird.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
 			bird.setNoAi(true);
 			level.addFreshEntity(bird);
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Foods.MILLET_SPRAY.get(), 2));
@@ -631,7 +634,7 @@ final class BudgieChecks {
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.COCOA_BEANS, 2));
 			bird.mobInteract(player, InteractionHand.MAIN_HAND);
 			helper.assertTrue(bird.refusals == 1 && player.getMainHandItem().getCount() == 2, "cocoa beans should be refused and kept");
-			chick.snapTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5, 0, 0);
+			chick.moveTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5, 0, 0);
 			chick.setNoAi(true);
 			chick.tame(player);
 			chick.setBaby(true);
@@ -679,7 +682,7 @@ final class BudgieChecks {
 	}
 
 	private static boolean rule(ServerLevel level, BlockPos at) {
-		return SpawnPlacements.checkSpawnRules(Birds.BUDGIE.get(), level, EntitySpawnReason.NATURAL, at, level.getRandom());
+		return SpawnPlacements.checkSpawnRules(Birds.BUDGIE.get(), level, MobSpawnType.NATURAL, at, level.getRandom());
 	}
 
 	/** The biome modifier files give the savanna weight 15 and the jungles weight 10, and leave the plains alone. */
@@ -711,7 +714,7 @@ final class BudgieChecks {
 		helper.assertTrue(BuiltInRegistries.ENTITY_TYPE.containsKey(Birds.CANARY_ID), "the canary should be registered");
 		helper.assertTrue(Birds.CANARY_SPAWN_EGG.get() instanceof SpawnEggItem, "the canary spawn egg should be registered");
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		Canary bird = Birds.CANARY.get().create(level, EntitySpawnReason.COMMAND);
+		Canary bird = Birds.CANARY.get().create(level);
 		Runnable tidy = () -> {
 			bird.discard();
 			level.getServer().getPlayerList().remove(player);
@@ -722,7 +725,7 @@ final class BudgieChecks {
 			player.setGameMode(GameType.CREATIVE);
 			player.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS, 64));
-			bird.snapTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5, 0, 0);
+			bird.moveTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5, 0, 0);
 			bird.setColour(Canary.Colour.WHITE);
 			bird.setNoAi(true);
 			level.addFreshEntity(bird);
@@ -740,9 +743,9 @@ final class BudgieChecks {
 			bird.mobInteract(player, InteractionHand.MAIN_HAND);
 			player.setShiftKeyDown(false);
 			helper.assertTrue(!bird.isOnShoulder() && !bird.isOrderedToSit(), "a sneak-use should leave a canary where it is");
-			long clock = level.getOverworldClockTime();
-			helper.setTime((Math.floorDiv(clock, 24000L) + 1) * 24000L + 1000L);
-			clock = level.getOverworldClockTime();
+			long clock = level.getDayTime();
+			level.setDayTime((Math.floorDiv(clock, 24000L) + 1) * 24000L + 1000L);
+			clock = level.getDayTime();
 			helper.assertTrue(Canary.isMorning(clock), "the clock should read morning (clock " + clock + ")");
 			flower = weightOf(level, Biomes.FLOWER_FOREST, Birds.CANARY.get());
 			savanna = weightOf(level, Biomes.SAVANNA, Birds.CANARY.get());
@@ -797,8 +800,8 @@ final class BudgieChecks {
 		level.setBlockAndUpdate(perch.below(), Blocks.OAK_PLANKS.defaultBlockState());
 		level.setBlockAndUpdate(perch, Perch.BLOCK.get().defaultBlockState().setValue(PerchBlock.FACING, Direction.WEST));
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		ZebraFinch a = Birds.ZEBRA_FINCH.get().create(level, EntitySpawnReason.COMMAND);
-		ZebraFinch b = Birds.ZEBRA_FINCH.get().create(level, EntitySpawnReason.COMMAND);
+		ZebraFinch a = Birds.ZEBRA_FINCH.get().create(level);
+		ZebraFinch b = Birds.ZEBRA_FINCH.get().create(level);
 		Runnable tidy = () -> {
 			a.discard();
 			b.discard();
@@ -809,13 +812,13 @@ final class BudgieChecks {
 		int plains;
 		int savanna;
 		try {
-			if (level.isDarkOutside()) {
-				helper.setTime((Math.floorDiv(level.getOverworldClockTime(), 24000L) + 1) * 24000L + 1000L);
+			if (level.isNight()) {
+				level.setDayTime((Math.floorDiv(level.getDayTime(), 24000L) + 1) * 24000L + 1000L);
 			}
 			player.setGameMode(GameType.CREATIVE);
 			player.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
 			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS, 64));
-			a.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+			a.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
 			a.setColour(ZebraFinch.Colour.FAWN);
 			a.setNoAi(true);
 			level.addFreshEntity(a);
@@ -835,7 +838,7 @@ final class BudgieChecks {
 			helper.assertTrue(!a.isOnShoulder() && !a.isOrderedToSit(), "a sneak-use should leave a zebra finch where it is");
 			a.setNoAi(false);
 			a.setOrderedToSit(true);
-			b.snapTo(at.getX() + 5.5, at.getY(), at.getZ() + 0.5, 0, 0);
+			b.moveTo(at.getX() + 5.5, at.getY(), at.getZ() + 0.5, 0, 0);
 			b.tame(player);
 			level.addFreshEntity(b);
 			plains = weightOf(level, Biomes.PLAINS, Birds.ZEBRA_FINCH.get());
@@ -922,13 +925,13 @@ final class BudgieChecks {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
 		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-		Budgie a = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-		Budgie b = Birds.BUDGIE.get().create(level, EntitySpawnReason.COMMAND);
-		a.snapTo(perch.getX() - 2.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
+		Budgie a = Birds.BUDGIE.get().create(level);
+		Budgie b = Birds.BUDGIE.get().create(level);
+		a.moveTo(perch.getX() - 2.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
 		a.tame(player);
 		level.addFreshEntity(a);
 		a.callTo(perch);
-		b.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
+		b.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
 		b.tame(player);
 		// Still, with no AI: tests run side by side, and a bird looking for a perch could find a neighbour's.
 		b.setNoAi(true);
@@ -958,7 +961,7 @@ final class BudgieChecks {
 							throw e;
 						}
 						a.setPerched(false);
-						a.snapTo(perch.getX() - 3.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
+						a.moveTo(perch.getX() - 3.5, perch.getY(), perch.getZ() + 0.5, 0, 0);
 						a.setOrderedToSit(true);
 						phase[0] = 1;
 					}
@@ -988,13 +991,9 @@ final class BudgieChecks {
 	}
 
 	private static int weightOf(ServerLevel level, ResourceKey<Biome> biome, EntityType<?> type) {
-		Biome b = level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(biome).value();
-		var entry = b.getAttributes().get(EnvironmentAttributes.NATURAL_MOB_SPAWNS);
-		if (entry == null) {
-			return 0;
-		}
-		MobSpawnSettings spawns = (MobSpawnSettings) entry.argument();
-		return spawns.getMobsToSpawn(MobCategory.CREATURE).unwrap().stream()
-				.filter(w -> w.value().type() == type).mapToInt(w -> w.weight()).sum();
+		Biome b = level.registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(biome).value();
+		MobSpawnSettings spawns = b.getMobSettings();
+		return spawns.getMobs(MobCategory.CREATURE).unwrap().stream()
+				.filter(w -> w.type == type).mapToInt(w -> w.getWeight().asInt()).sum();
 	}
 }

@@ -3,7 +3,7 @@
 	"criteria": {
 		"has_the_recipe": {
 			"conditions": {
-				"recipes": "little_birds:perch"
+				"recipe": "little_birds:perch"
 			},
 			"trigger": "minecraft:recipe_unlocked"
 		},

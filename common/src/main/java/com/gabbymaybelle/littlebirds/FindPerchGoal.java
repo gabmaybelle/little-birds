@@ -2,7 +2,7 @@ package com.gabbymaybelle.littlebirds;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.ai.goal.Goal;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * A tamed bird without a home looks around now and then for a perch to make its own: the nearest
