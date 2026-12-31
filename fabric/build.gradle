@@ -26,6 +26,9 @@ dependencies {
 	// run alongside, and their libraries) in the game test. tools/fetch-test-mods.js fills it.
 	if (project.hasProperty("compatMods")) {
 		modLocalRuntime fileTree(project.compatMods) { include "*.jar" }
+		// Forge Config API Port carries this library inside its jar, where a dev run does not look.
+		localRuntime "com.electronwill.night-config:core:3.8.3"
+		localRuntime "com.electronwill.night-config:toml:3.8.3"
 	}
 }
 

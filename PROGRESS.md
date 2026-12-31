@@ -90,7 +90,11 @@ The 1.21.1 build for Fabric and NeoForge, version `0.3.0+1.21.1` (NeoForge 21.1.
   and back through NeoForge's own dimension event, the set-down on a perch, and the client
   knowing the bird is asleep at night. Proof run: with the owner-by-id fix taken out, the
   return trip and the six checks after it fail.
-- Not checked: both loaders alongside the compat mods (the first push's CI runs that).
+- Test footing learned on this version: the test server runs only a test's own chunks, so the
+  server game tests force the chunks around them (a bird past the edge froze in mid-air: 3
+  failures in 15 runs before, none in 12 after); the Nether checks arrive in an obsidian room
+  (lava burns a bird on the shoulder); song counts start from when the test starts the phrase.
+- Not checked here: both loaders alongside the compat mods (CI runs that).
 - Known difference: a dispenser throws a bird's spawn egg out as an item (the game lists its own
   eggs for dispensers before mods load on this version).
 

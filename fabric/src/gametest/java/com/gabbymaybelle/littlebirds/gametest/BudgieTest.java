@@ -345,12 +345,8 @@ public class BudgieTest implements ClientGameTest {
 		check(first.isOnShoulder(), "it stays on through a fall");
 		// Its owner goes to the Nether: the first turns up on the shoulder there, and comes back the same way.
 		// (The Nether generates on the way, which can stall the server for seconds, so these wait as long as it takes.)
-		// Hovering, so the arrival point can be open air: a fall there can end in the lava sea, which a bird on the shoulder does not survive.
-		server.runOnServer(s -> {
-			player(s).getAbilities().flying = true;
-			player(s).onUpdateAbilities();
-		});
-		server.runCommand("execute in minecraft:the_nether run tp @a 8.5 80.0 8.5");
+		server.runOnServer(BudgieTest::netherRoom);
+		server.runCommand("execute in minecraft:the_nether run tp @a 8.5 100.0 8.5");
 		java.util.function.Function<MinecraftServer, Budgie> inNether = s -> {
 			ServerLevel nether = s.getLevel(net.minecraft.world.level.Level.NETHER);
 			List<Budgie> birds = nether.getEntitiesOfClass(Budgie.class, player(s).getBoundingBox().inflate(3.0), b -> b.isOnShoulder());
@@ -366,10 +362,6 @@ public class BudgieTest implements ClientGameTest {
 		check(waitFor(ctx, server, 1200, s -> player(s).level().dimension() == net.minecraft.world.level.Level.OVERWORLD && inOverworld.apply(s) != null),
 				"and back to the Overworld with its owner");
 		Budgie back = server.computeOnServer(inOverworld::apply);
-		server.runOnServer(s -> {
-			player(s).getAbilities().flying = false;
-			player(s).onUpdateAbilities();
-		});
 		Budgie bird = back != null ? back : first;
 		server.runOnServer(s -> bird.mobInteract(player(s), InteractionHand.MAIN_HAND));
 		ctx.waitTicks(5);
@@ -802,6 +794,8 @@ public class BudgieTest implements ClientGameTest {
 		check(waitFor(ctx, server, 600, s -> a.distanceTo(b) < 3.0), "a finch keeps company: it flies to the other finch");
 		server.runOnServer(s -> b.setOrderedToSit(true));
 		ctx.waitTicks(10);
+		// (An answer waits only so long for a finch that is still in the air, so this one lands first.)
+		waitFor(ctx, server, 200, s -> b.onGround() && !b.isFlying());
 		// A phrase from one is answered by the other, and the answer by nothing.
 		int aSongs = a.songs, bSongs = b.songs;
 		server.runOnServer(s -> a.sing());
@@ -1087,6 +1081,19 @@ public class BudgieTest implements ClientGameTest {
 		server.runOnServer(s -> player(s).setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY));
 		server.runCommand("kill @e[type=little_birds:budgie]");
 		server.runCommand("gamemode creative @a");
+	}
+
+	/**
+	 * A small obsidian room in the Nether for the world-change check to arrive in. The open Nether
+	 * can put the player in lava or inside rock, which a bird on the shoulder does not survive.
+	 */
+	private static void netherRoom(MinecraftServer server) {
+		ServerLevel nether = server.getLevel(net.minecraft.world.level.Level.NETHER);
+		nether.getChunk(0, 0);
+		for (BlockPos pos : BlockPos.betweenClosed(4, 99, 4, 12, 105, 12)) {
+			boolean wall = pos.getX() == 4 || pos.getX() == 12 || pos.getY() == 99 || pos.getY() == 105 || pos.getZ() == 4 || pos.getZ() == 12;
+			nether.setBlockAndUpdate(pos, (wall ? Blocks.OBSIDIAN : Blocks.AIR).defaultBlockState());
+		}
 	}
 
 	private static void usePerch(TestServerContext server, BlockPos perch) {

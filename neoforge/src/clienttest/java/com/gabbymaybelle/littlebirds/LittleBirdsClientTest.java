@@ -125,13 +125,11 @@ final class LittleBirdsClientTest {
 		waitTicks(10);
 		screenshot("neoforge_shoulder");
 		run(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-		// Hovering, so the arrival point in the Nether can be open air: a fall there can end in lava.
 		server(s -> {
 			player(s).setShiftKeyDown(false);
-			player(s).getAbilities().flying = true;
-			player(s).onUpdateAbilities();
+			netherRoom(s);
 		});
-		command("execute in minecraft:the_nether run tp @a 8.5 80.0 8.5");
+		command("execute in minecraft:the_nether run tp @a 8.5 100.0 8.5");
 		waitUntil("in the Nether, the budgie is on its owner's shoulder", 1200, mc -> onServer(mc, s -> {
 			budgie = onShoulderIn(s, Level.NETHER);
 			return budgie != null;
@@ -141,10 +139,6 @@ final class LittleBirdsClientTest {
 			budgie = onShoulderIn(s, Level.OVERWORLD);
 			return budgie != null;
 		}));
-		server(s -> {
-			player(s).getAbilities().flying = false;
-			player(s).onUpdateAbilities();
-		});
 		waitTicks(40);
 		run(mc -> {
 			check(onServer(mc, s -> budgie != null && budgie.isAlive() && budgie.isOnShoulder()), "it is still there, alive, two seconds later");
@@ -192,6 +186,19 @@ final class LittleBirdsClientTest {
 		}
 		List<Budgie> birds = player.serverLevel().getEntitiesOfClass(Budgie.class, player.getBoundingBox().inflate(3.0), LittleBird::isOnShoulder);
 		return birds.isEmpty() ? null : birds.getFirst();
+	}
+
+	/**
+	 * A small obsidian room in the Nether for the world-change check to arrive in. The open Nether
+	 * can put the player in lava or inside rock, which a bird on the shoulder does not survive.
+	 */
+	private static void netherRoom(MinecraftServer server) {
+		ServerLevel nether = server.getLevel(Level.NETHER);
+		nether.getChunk(0, 0);
+		for (BlockPos pos : BlockPos.betweenClosed(4, 99, 4, 12, 105, 12)) {
+			boolean wall = pos.getX() == 4 || pos.getX() == 12 || pos.getY() == 99 || pos.getY() == 105 || pos.getZ() == 4 || pos.getZ() == 12;
+			nether.setBlockAndUpdate(pos, (wall ? Blocks.OBSIDIAN : Blocks.AIR).defaultBlockState());
+		}
 	}
 
 	/** The bird's id without the namespace; asked only once the game has registered it. */

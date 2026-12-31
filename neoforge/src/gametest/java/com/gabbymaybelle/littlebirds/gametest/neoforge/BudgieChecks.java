@@ -48,6 +48,21 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * they should, with the biome modifier's weights.
  */
 final class BudgieChecks {
+	/**
+	 * Keeps the chunks around a test ticking. The test server has no real player, so only a test's
+	 * own chunks run; a bird that flew a few blocks past their edge stopped in mid-air for good,
+	 * and the test waiting on it timed out.
+	 */
+	static void keepLoaded(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		net.minecraft.world.level.ChunkPos middle = new net.minecraft.world.level.ChunkPos(helper.absolutePos(new BlockPos(3, 1, 3)));
+		for (int x = -2; x <= 2; x++) {
+			for (int z = -2; z <= 2; z++) {
+				level.setChunkForced(middle.x + x, middle.z + z, true);
+			}
+		}
+	}
+
 	private BudgieChecks() {
 	}
 
@@ -585,11 +600,17 @@ final class BudgieChecks {
 				tidy.run();
 				throw e;
 			}
+			// The first feeding is over with here, so the pair's own turn does not wait out the rest of its ten minutes.
+			a.resetLove();
 			c.discard();
 			phase[0] = 1;
 		});
 		helper.onEachTick(() -> {
 			ticks[0]++;
+			if (phase[0] >= 1 && ticks[0] % 200 == 0) {
+				System.out.println("[little_birds_gametest] lovebird chick: tick " + ticks[0] + ", phase " + phase[0] + ", in love " + a.isInLove() + "/" + b.isInLove()
+						+ ", from the player " + String.format("%.1f", a.distanceTo(player)) + "/" + String.format("%.1f", b.distanceTo(player)) + ", apart " + String.format("%.1f", a.distanceTo(b)));
+			}
 			if (phase[0] == 1 && !a.isInLove()) {
 				a.mobInteract(player, InteractionHand.MAIN_HAND);
 				b.mobInteract(player, InteractionHand.MAIN_HAND);
@@ -849,6 +870,7 @@ final class BudgieChecks {
 		}
 		int[] phase = {0};
 		int[] ticks = {0};
+		int[] base = {0, 0};
 		int[] since = {0};
 		helper.onEachTick(() -> {
 			ticks[0]++;
@@ -860,13 +882,16 @@ final class BudgieChecks {
 					if (a.distanceTo(b) < 3.0) {
 						System.out.println("[little_birds_gametest] zebra finches: company kept after " + ticks[0] + " ticks");
 						b.setOrderedToSit(true);
+						// Either may have sung a phrase of its own already, so the counts start from here.
+						base[0] = a.songs;
+						base[1] = b.songs;
 						a.sing();
 						since[0] = ticks[0];
 						phase[0] = 1;
 					}
 				}
 				case 1 -> {
-					if (b.songs >= 1) {
+					if (b.songs > base[1]) {
 						System.out.println("[little_birds_gametest] zebra finches: answered after " + (ticks[0] - since[0]) + " ticks");
 						since[0] = ticks[0];
 						phase[0] = 2;
@@ -881,7 +906,7 @@ final class BudgieChecks {
 				case 2 -> {
 					if (ticks[0] - since[0] >= 60) {
 						try {
-							helper.assertTrue(a.songs == 1 && b.songs == 1, "an answer should get no answer (songs " + a.songs + "/" + b.songs + ")");
+							helper.assertTrue(a.songs == base[0] + 1 && b.songs == base[1] + 1, "an answer should get no answer (songs " + a.songs + "/" + b.songs + ")");
 						} catch (RuntimeException e) {
 							tidy.run();
 							throw e;

@@ -33,81 +33,97 @@ public final class LittleBirdsGameTests {
 
 	@GameTest(template = EMPTY, batch = PLAIN, timeoutTicks = 20)
 	public static void loaded(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.loaded(helper);
 	}
 
 	@GameTest(template = EMPTY, batch = PLAIN, timeoutTicks = 100)
 	public static void budgie_lives(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.lives(helper);
 	}
 
 	@GameTest(template = EMPTY, batch = PLAIN, timeoutTicks = 40)
 	public static void seeds_tame_a_budgie(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.tames(helper);
 	}
 
 	@GameTest(template = ROOM, batch = PLAIN, timeoutTicks = 1600)
 	public static void a_budgie_sleeps_on_its_perch(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.roosts(helper);
 	}
 
 	@GameTest(template = ROOM, batch = PLAIN, timeoutTicks = 200)
 	public static void a_budgie_greets_its_owner(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.greets(helper);
 	}
 
 	@GameTest(template = ROOM, batch = PLAIN, timeoutTicks = 1600)
 	public static void a_budgie_rides_a_shoulder(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.shoulder(helper);
 	}
 
 	@GameTest(template = ROOM, batch = PLAIN, timeoutTicks = 1200)
 	public static void a_perch_seats_one_bird(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.oneSeat(helper);
 	}
 
 	@GameTest(template = EMPTY, batch = PLAIN, timeoutTicks = 20)
 	public static void wild_budgies_follow_the_settings(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.spawnRules(helper);
 	}
 
 	@GameTest(template = EMPTY, batch = PLAIN, timeoutTicks = 20)
 	public static void savannas_and_jungles_spawn_budgies(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.biomes(helper);
 	}
 
 	@GameTest(template = EMPTY, batch = PLAIN, timeoutTicks = 40)
 	public static void a_cockatiel_lives_and_tames(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.cockatiel(helper);
 	}
 
 	@GameTest(template = ROOM, batch = PLAIN, timeoutTicks = 2400)
 	public static void lovebirds_pair_and_share_a_perch(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.lovebirds(helper);
 	}
 
 	@GameTest(template = ROOM, batch = PLAIN, timeoutTicks = 1200)
 	public static void fed_budgies_make_a_chick(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.breeding(helper);
 	}
 
 	@GameTest(template = ROOM, batch = PLAIN, timeoutTicks = 2400)
 	public static void a_lovebird_pair_makes_a_chick(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.lovebirdChick(helper);
 	}
 
 	@GameTest(template = EMPTY, batch = PLAIN, timeoutTicks = 40)
 	public static void treats_snacks_and_a_no_thank_you(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.eating(helper);
 	}
 
 	@GameTest(template = ROOM, batch = MORNING, timeoutTicks = 600)
 	public static void a_canary_sings_in_the_morning(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.canary(helper);
 	}
 
 	@GameTest(template = ROOM, batch = MORNING, timeoutTicks = 2400)
 	public static void zebra_finches_keep_company_and_answer(GameTestHelper helper) {
+		BudgieChecks.keepLoaded(helper);
 		BudgieChecks.zebraFinches(helper);
 	}
 }
